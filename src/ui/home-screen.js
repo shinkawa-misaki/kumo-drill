@@ -55,6 +55,7 @@ export const homeScreen = ({
     },
     'アプリを端末に保存'
   )
+  const offlineNote = h('p', { class: 'note', hidden: true }, '準備完了！ 通信がなくても使えます。')
   const counts = QUESTION_COUNTS.map((count) =>
     h(
       'label',
@@ -110,6 +111,7 @@ export const homeScreen = ({
     ),
     saveButton,
     saveMessage,
+    offlineNote,
     h(
       'p',
       { class: 'note' },
@@ -119,9 +121,10 @@ export const homeScreen = ({
   )
 
   /** 使えるようになった機能のボタンだけを出す。作り直すと、操作中のフォーカスが外れる */
-  const setAvailable = ({ generate, save }) => {
+  const setAvailable = ({ generate, save, offline }) => {
     generateButton.hidden = !generate
     saveButton.hidden = !save
+    offlineNote.hidden = !offline
   }
   return { element, setAvailable }
 }

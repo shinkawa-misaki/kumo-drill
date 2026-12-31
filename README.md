@@ -9,19 +9,28 @@ AWS Certified Solutions Architect - Associate（SAA-C03）を、4 択とフラ�
 
 ## 使い方
 
-| 開き方                        | 新しい問題                               |
-| ----------------------------- | ---------------------------------------- |
-| claude.ai のページ            | Claude が作る。足りない分は内蔵の問題    |
-| `dist/kumo-drill.html` を開く | 内蔵の問題から、しばらく出していないもの |
+| 開き方                                                                    | 新しい問題                               |
+| ------------------------------------------------------------------------- | ---------------------------------------- |
+| claude.ai のページ                                                        | Claude が作る。足りない分は内蔵の問題    |
+| `dist/kumo-drill.html` を開く                                             | 内蔵の問題から、しばらく出していないもの |
+| `dist/pwa/` を https の置き場に置いて開く（スマホ向け。オフラインで動く） | 内蔵の問題から、しばらく出していないもの |
 
 ```bash
 npm ci
-npm run build   # dist/kumo-drill.html を作る。この 1 ファイルだけで動く
+npm run build   # dist/kumo-drill.html（1 ファイルだけで動く）と、dist/pwa/ を作る
 npm start       # 開発用に http://127.0.0.1:4173 で開く
 npm test
 ```
 
 claude.ai に公開するときは、`index.html`・`styles.css`・`src/`・`dist/kumo-drill.html`（`kumo-drill.html` として）を置き、`sample`（`webSearch: true`）と `downloads` を宣言する。
+
+### オフラインで使う（`dist/pwa/`）
+
+- 通信できる場所で一度開き、「準備完了！」が出たら、以後は通信がなくても使える。ホーム画面に入れたときは、そのアイコンからも一度、通信できる場所で開く
+- 直したあとに置き直すと、通信できるときに開いた端末が新しい版を取り込み、その次に開いたときに切り替わる
+- 丸文字のフォントは、通信できるときに画面で使った文字の分だけを残す。残っていない文字は、端末のフォントで表示する
+- 記録は置き場の住所ごとに分かれる。claude.ai のページの記録は引き継がない
+- `pwa/icon.svg` を直したら、`pwa/icons/` の PNG も作り直す（Mac: `sips -s format png -z 512 512 pwa/icon.svg --out pwa/icons/icon-512.png`。ほかに 192 と、`apple-touch-icon.png` の 180）
 
 ## 問題について
 
@@ -36,7 +45,8 @@ claude.ai に公開するときは、`index.html`・`styles.css`・`src/`・`dis
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `src/domain/`         | 試験のルール。問題（`question`）、出題の割り振り（`exam-composition`）、1 回分の挑戦（`quiz-session`） |
 | `src/application/`    | 挑戦を始める手順。問題の入手先と記録は引数で受け取る                                                   |
-| `src/infrastructure/` | 内蔵の問題、Claude による問題作り、ブラウザへの保存                                                    |
+| `src/infrastructure/` | 内蔵の問題、Claude による問題作り、ブラウザへの保存、オフラインの準備                                  |
+| `pwa/`                | ホーム画面に入れて使う版だけに置くファイル（`sw.js`・アイコンなど）                                    |
 | `src/ui/`             | 画面                                                                                                   |
 
 `domain` はほかの層を読み込まない。`application` と `infrastructure` は `domain` だけを、`ui` の各画面は `domain` だけを読み込む。全層を組み立てるのは `src/ui/app.js` だけにする。

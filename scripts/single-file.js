@@ -1,4 +1,4 @@
-const replaceOnce = (html, target, replacement) => {
+export const replaceOnce = (html, target, replacement) => {
   if (!html.includes(target)) throw new Error(`埋め込む場所が見つかりません: ${target}`)
   // 文字列で渡すと $& などが置換の記号として解釈されるため、関数で渡す
   return html.replace(target, () => replacement)

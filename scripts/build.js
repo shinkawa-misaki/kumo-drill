@@ -1,6 +1,7 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { toPwaHtml, toServiceWorker } from './pwa.js'
 import { toSingleFile } from './single-file.js'
 
 const at = (path) => new URL(`../${path}`, import.meta.url)
@@ -18,5 +19,21 @@ const [html, css] = await Promise.all([
   readFile(at('styles.css'), 'utf8'),
 ])
 
+const singleFile = toSingleFile({ html, css, js: outputFiles[0].text })
+await rm(at('dist/'), { recursive: true, force: true })
 await mkdir(at('dist/'), { recursive: true })
-await writeFile(at('dist/kumo-drill.html'), toSingleFile({ html, css, js: outputFiles[0].text }))
+await writeFile(at('dist/kumo-drill.html'), singleFile)
+
+// ホーム画面に入れて使う版。dist/pwa/ の中身を、そのまま https の置き場に置く
+const icons = (await readdir(at('pwa/icons/'))).filter((name) => name.endsWith('.png'))
+const assets = ['manifest.webmanifest', ...icons.map((name) => `icons/${name}`)]
+const pwaHtml = toPwaHtml(singleFile)
+const files = { './': pwaHtml }
+await mkdir(at('dist/pwa/icons/'), { recursive: true })
+await writeFile(at('dist/pwa/index.html'), pwaHtml)
+for (const path of assets) {
+  files[path] = await readFile(at(`pwa/${path}`))
+  await writeFile(at(`dist/pwa/${path}`), files[path])
+}
+const worker = await readFile(at('pwa/sw.js'), 'utf8')
+await writeFile(at('dist/pwa/sw.js'), toServiceWorker(worker, files))

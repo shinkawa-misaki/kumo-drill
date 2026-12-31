@@ -3,6 +3,7 @@ import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
 import { createBrowserStorage } from '../infrastructure/browser-storage.js'
 import { createClaudeQuestionGenerator } from '../infrastructure/claude-question-generator.js'
+import { prepareOffline } from '../infrastructure/offline.js'
 import { loadQuestionBank } from '../infrastructure/question-bank.js'
 import { generatingScreen } from './generating-screen.js'
 import { homeScreen } from './home-screen.js'
@@ -30,10 +31,15 @@ let settings = storage.loadSettings()
 let pane = 0
 let screen = 'home'
 let downloads = null
+let offlineReady = false
 let home = null
 
 const refreshAvailable = () =>
-  home?.setAvailable({ generate: deps.generator !== null, save: downloads !== null })
+  home?.setAvailable({
+    generate: deps.generator !== null,
+    save: downloads !== null,
+    offline: offlineReady,
+  })
 
 const show = (name, element) => {
   screen = name
@@ -132,10 +138,19 @@ const connectClaude = async (name, enable) => {
   refreshAvailable()
 }
 
+// sw.js は、ホーム画面に入れて使う版だけに置く
+const connectOffline = async () => {
+  if (!document.querySelector('link[rel="manifest"]')) return
+  offlineReady = await prepareOffline(navigator)
+  refreshAvailable()
+}
+
 // HTML に書くと、応答の遅い回線でフォントを待つ間、アプリが始まらない
 const loadFonts = () => {
   const link = document.createElement('link')
   link.rel = 'stylesheet'
+  // 付けないと、オフライン用に残すとき、読めたかどうかを確かめられない
+  link.crossOrigin = 'anonymous'
   link.href =
     'https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap'
   document.head.append(link)
@@ -148,6 +163,7 @@ const start = (previous) => {
   if (session) resume(session)
   else showHome()
   loadFonts()
+  connectOffline()
   connectClaude('sample', (sample) => {
     deps.generator = createClaudeQuestionGenerator(sample)
   })
