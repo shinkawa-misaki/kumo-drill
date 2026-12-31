@@ -9,6 +9,17 @@ export const labelQuestion = ({ bank, labels }, question, label) => {
 export const labelOf = ({ labels }, { id }) =>
   labels.loadLabels().find((entry) => entry.id === id)?.label ?? null
 
+/** 渡した問題のうち、「わからない」を付けたもの */
+export const unknownAmong = ({ labels }, questions) => {
+  const unknownIds = new Set(
+    labels
+      .loadLabels()
+      .filter(({ label }) => label === 'unknown')
+      .map(({ id }) => id)
+  )
+  return questions.filter(({ id }) => unknownIds.has(id))
+}
+
 /** 「わからない」を付けた問題。AI予想をまぜない設定なら、AI予想の問題は除く */
 export const unknownQuestions = ({ bank, labels }, { includeAi }) => {
   const byId = new Map(bank.map((question) => [question.id, question]))
