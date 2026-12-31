@@ -8,7 +8,15 @@ const cheer = (percent) => {
   return 'ここからのびるよ。もう一回！'
 }
 
-export const resultScreen = ({ summary, onRetry, onRetryMistakes, onNew, onHome }) => {
+export const resultScreen = ({
+  summary,
+  unknownCount,
+  onRetry,
+  onRetryMistakes,
+  onRetryUnknown,
+  onNew,
+  onHome,
+}) => {
   const { label, value, percent } = resultHeadline(summary)
   const mistakes = summary.total - summary.correct
   const answeredAny = summary.unanswered < summary.total
@@ -58,6 +66,12 @@ export const resultScreen = ({ summary, onRetry, onRetryMistakes, onNew, onHome 
           'button',
           { class: 'button plain', onclick: onRetryMistakes },
           `まちがいだけ再挑戦（${mistakes}問）`
+        ),
+      unknownCount > 0 &&
+        h(
+          'button',
+          { class: 'button plain', onclick: onRetryUnknown },
+          `わからないだけ再挑戦（${unknownCount}問）`
         ),
       h('button', { class: 'button plain', onclick: onHome }, 'ホームへ')
     )

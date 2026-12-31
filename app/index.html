@@ -697,6 +697,12 @@ dialog .actions {
     labels.saveLabel({ id: question.id, label, question: inBank ? null : question });
   };
   var labelOf = ({ labels }, { id }) => labels.loadLabels().find((entry) => entry.id === id)?.label ?? null;
+  var unknownAmong = ({ labels }, questions) => {
+    const unknownIds = new Set(
+      labels.loadLabels().filter(({ label }) => label === "unknown").map(({ id }) => id)
+    );
+    return questions.filter(({ id }) => unknownIds.has(id));
+  };
   var unknownQuestions = ({ bank, labels }, { includeAi }) => {
     const byId = new Map(bank.map((question) => [question.id, question]));
     return labels.loadLabels().filter(({ label }) => label === "unknown").map(({ id, question }) => byId.get(id) ?? question).filter((question) => question !== null && (includeAi || question.kind !== "ai"));
@@ -923,6 +929,10 @@ dialog .actions {
     });
     history.remember(questions.map(({ id }) => id));
     return startSession(shuffle(questions, random2), { random: random2 });
+  };
+  var retryUnknown = (deps2, { questions }) => {
+    const { random: random2 } = deps2;
+    return startSession(shuffle(unknownAmong(deps2, questions), random2), { random: random2 });
   };
   var startWithGenerated = async (deps2, { count, includeAi, onProgress, signal, isAbandoned = () => false }) => {
     const { bank, history, random: random2, generator } = deps2;
@@ -2005,7 +2015,15 @@ ${KIND_INSTRUCTIONS[kind]}
     if (percent >= 50) return "いい感じ。あと少し！";
     return "ここからのびるよ。もう一回！";
   };
-  var resultScreen = ({ summary, onRetry, onRetryMistakes, onNew, onHome }) => {
+  var resultScreen = ({
+    summary,
+    unknownCount,
+    onRetry,
+    onRetryMistakes,
+    onRetryUnknown,
+    onNew,
+    onHome
+  }) => {
     const { label, value, percent } = resultHeadline(summary);
     const mistakes = summary.total - summary.correct;
     const answeredAny = summary.unanswered < summary.total;
@@ -2050,6 +2068,11 @@ ${KIND_INSTRUCTIONS[kind]}
           "button",
           { class: "button plain", onclick: onRetryMistakes },
           `まちがいだけ再挑戦（${mistakes}問）`
+        ),
+        unknownCount > 0 && h(
+          "button",
+          { class: "button plain", onclick: onRetryUnknown },
+          `わからないだけ再挑戦（${unknownCount}問）`
         ),
         h("button", { class: "button plain", onclick: onHome }, "ホームへ")
       )
@@ -2138,8 +2161,10 @@ ${KIND_INSTRUCTIONS[kind]}
       "result",
       resultScreen({
         summary: summarize(session),
+        unknownCount: unknownAmong(deps, session.questions).length,
         onRetry: () => showQuiz(retry(session, { random })),
         onRetryMistakes: () => showQuiz(retryMistakes(session, { random })),
+        onRetryUnknown: () => showQuiz(retryUnknown(deps, session)),
         onNew: () => deps.generator ? generate() : showQuiz(startFromBank(deps, settings)),
         onHome: showHome
       })

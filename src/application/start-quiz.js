@@ -1,7 +1,7 @@
 import { pickLeastRecent, planExam, selectQuestions } from '../domain/exam-composition.js'
 import { startSession } from '../domain/quiz-session.js'
 import { shuffle } from '../domain/random.js'
-import { unknownQuestions } from './label-question.js'
+import { unknownAmong, unknownQuestions } from './label-question.js'
 
 const rememberBankQuestions = ({ bank, history }, questions) => {
   const bankIds = new Set(bank.map(({ id }) => id))
@@ -29,6 +29,12 @@ export const startFromUnknown = (deps, { count, includeAi }) => {
   // 作った問題も記録しないと、いつも「まだ出していない」と見なされ、内蔵の問題に順番が回らない
   history.remember(questions.map(({ id }) => id))
   return startSession(shuffle(questions, random), { random })
+}
+
+/** 終わった挑戦の問題のうち、「わからない」を付けたものだけで再挑戦する */
+export const retryUnknown = (deps, { questions }) => {
+  const { random } = deps
+  return startSession(shuffle(unknownAmong(deps, questions), random), { random })
 }
 
 /**

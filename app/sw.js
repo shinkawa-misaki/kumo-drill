@@ -1,6 +1,6 @@
 // アプリのファイルを端末に入れておき、通信がなくても開けるようにする。学習の記録はここでは扱わない
 // VERSION と FILES は scripts/build.js が入れる
-const VERSION = '6371135a2046'
+const VERSION = '12b5fedd689a'
 const FILES = ["./","manifest.webmanifest","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png"]
 const PREFIX = 'kumo-app-'
 const APP = PREFIX + VERSION

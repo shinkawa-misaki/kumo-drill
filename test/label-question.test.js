@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { labelOf, labelQuestion, unknownQuestions } from '../src/application/label-question.js'
-import { startFromUnknown } from '../src/application/start-quiz.js'
+import { retryUnknown, startFromUnknown } from '../src/application/start-quiz.js'
 import { createBrowserStorage } from '../src/infrastructure/browser-storage.js'
 import { fullPool, questions, seededRandom } from './helpers.js'
 
@@ -71,4 +71,14 @@ test('壊れたラベルの記録は無視すること', () => {
   const entries = [null, { id: 'x', label: '?' }, { id: 'gone', label: 'unknown', question: {} }]
   const deps = setup(new Map([['aws-saa-study:labels', JSON.stringify(entries)]]))
   assert.deepEqual(unknownQuestions(deps, all), [])
+})
+
+test('わからないだけの再挑戦は、その回の問題のうち「わからない」だけを出すこと', () => {
+  const deps = setup()
+  const [a, b, c, other] = deps.bank
+  labelQuestion(deps, a, 'unknown')
+  labelQuestion(deps, b, 'known')
+  labelQuestion(deps, other, 'unknown')
+  const session = retryUnknown(deps, { questions: [a, b, c] })
+  assert.deepEqual(ids(session.questions), [a.id])
 })

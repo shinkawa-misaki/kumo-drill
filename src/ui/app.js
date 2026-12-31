@@ -1,5 +1,15 @@
-import { labelOf, labelQuestion, unknownQuestions } from '../application/label-question.js'
-import { startFromBank, startFromUnknown, startWithGenerated } from '../application/start-quiz.js'
+import {
+  labelOf,
+  labelQuestion,
+  unknownAmong,
+  unknownQuestions,
+} from '../application/label-question.js'
+import {
+  retryUnknown,
+  startFromBank,
+  startFromUnknown,
+  startWithGenerated,
+} from '../application/start-quiz.js'
 import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
 import { createBrowserStorage } from '../infrastructure/browser-storage.js'
@@ -104,8 +114,10 @@ const showResult = (session) => {
     'result',
     resultScreen({
       summary: Session.summarize(session),
+      unknownCount: unknownAmong(deps, session.questions).length,
       onRetry: () => showQuiz(Session.retry(session, { random })),
       onRetryMistakes: () => showQuiz(Session.retryMistakes(session, { random })),
+      onRetryUnknown: () => showQuiz(retryUnknown(deps, session)),
       onNew: () => (deps.generator ? generate() : showQuiz(startFromBank(deps, settings))),
       onHome: showHome,
     })
