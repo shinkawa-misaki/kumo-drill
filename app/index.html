@@ -690,11 +690,20 @@ dialog .actions {
     </template>
     <script>
 (() => {
+  // src/application/saved-questions.js
+  var toSavedEntry = (bank, question) => ({
+    id: question.id,
+    question: bank.some(({ id }) => id === question.id) ? null : question
+  });
+  var toQuestions = (bank, entries, { includeAi }) => {
+    const byId = new Map(bank.map((question) => [question.id, question]));
+    return entries.map(({ id, question }) => byId.get(id) ?? question).filter((question) => question !== null && (includeAi || question.kind !== "ai"));
+  };
+
   // src/application/label-question.js
   var labelQuestion = ({ bank, labels }, question, label) => {
     if (label === null) return labels.removeLabel(question.id);
-    const inBank = bank.some(({ id }) => id === question.id);
-    labels.saveLabel({ id: question.id, label, question: inBank ? null : question });
+    labels.saveLabel({ ...toSavedEntry(bank, question), label });
   };
   var labelOf = ({ labels }, { id }) => labels.loadLabels().find((entry) => entry.id === id)?.label ?? null;
   var unknownAmong = ({ labels }, questions) => {
@@ -703,10 +712,11 @@ dialog .actions {
     );
     return questions.filter(({ id }) => unknownIds.has(id));
   };
-  var unknownQuestions = ({ bank, labels }, { includeAi }) => {
-    const byId = new Map(bank.map((question) => [question.id, question]));
-    return labels.loadLabels().filter(({ label }) => label === "unknown").map(({ id, question }) => byId.get(id) ?? question).filter((question) => question !== null && (includeAi || question.kind !== "ai"));
-  };
+  var unknownQuestions = ({ bank, labels }, settings2) => toQuestions(
+    bank,
+    labels.loadLabels().filter(({ label }) => label === "unknown"),
+    settings2
+  );
 
   // src/domain/exam-domain.js
   var EXAM_DOMAINS = Object.freeze([
@@ -733,45 +743,6 @@ dialog .actions {
       [result[i], result[j]] = [result[j], result[i]];
     }
     return result;
-  };
-
-  // src/domain/exam-composition.js
-  var AI_SHARE = 0.2;
-  var allocateByWeight = (count) => {
-    const shares = EXAM_DOMAINS.map(({ weight }, index) => {
-      const hundredths = count * weight;
-      return { index, whole: Math.floor(hundredths / 100), rest: hundredths % 100 };
-    });
-    const missing = count - shares.reduce((sum, { whole }) => sum + whole, 0);
-    const lucky = [...shares].sort((a, b) => b.rest - a.rest || a.index - b.index).slice(0, missing).map(({ index }) => index);
-    return shares.map(({ index, whole }) => whole + (lucky.includes(index) ? 1 : 0));
-  };
-  var planExam = (count, { includeAi }) => {
-    assertQuestionCount(count);
-    const totals = allocateByWeight(count);
-    const ais = allocateByWeight(includeAi ? Math.round(count * AI_SHARE) : 0);
-    return EXAM_DOMAINS.map(({ id }, i) => ({ domain: id, exam: totals[i] - ais[i], ai: ais[i] }));
-  };
-  var pickLeastRecent = (candidates, count, { random: random2, recentIds = [] }) => {
-    const lastSeen = new Map(recentIds.map((id, index) => [id, index]));
-    const seenAt = ({ id }) => lastSeen.get(id) ?? -1;
-    return shuffle(candidates, random2).sort((a, b) => seenAt(a) - seenAt(b)).slice(0, count);
-  };
-  var selectQuestions = (pool, plan, { random: random2, recentIds = [] }) => {
-    const pick = (domain, kind, count) => {
-      const candidates = pool.filter((q) => q.domain === domain && q.kind === kind);
-      if (candidates.length < count) {
-        throw new RangeError(
-          `${domain} / ${kind} の問題が足りません: ${candidates.length} / ${count}`
-        );
-      }
-      return pickLeastRecent(candidates, count, { random: random2, recentIds });
-    };
-    const picked = plan.flatMap(({ domain, exam, ai }) => [
-      ...pick(domain, "exam", exam),
-      ...pick(domain, "ai", ai)
-    ]);
-    return shuffle(picked, random2);
   };
 
   // src/domain/question.js
@@ -831,6 +802,52 @@ dialog .actions {
       choices: order.map((index) => question.choices[index]),
       answerIndex: order.indexOf(question.answerIndex)
     });
+  };
+
+  // src/application/record-answer.js
+  var recordAnswer = ({ bank, mistakes }, question, choiceIndex) => {
+    if (isCorrect(question, choiceIndex)) mistakes.removeMistake(question.id);
+    else mistakes.saveMistake(toSavedEntry(bank, question));
+  };
+  var mistakenQuestions = ({ bank, mistakes }, settings2) => toQuestions(bank, mistakes.loadMistakes(), settings2);
+
+  // src/domain/exam-composition.js
+  var AI_SHARE = 0.2;
+  var allocateByWeight = (count) => {
+    const shares = EXAM_DOMAINS.map(({ weight }, index) => {
+      const hundredths = count * weight;
+      return { index, whole: Math.floor(hundredths / 100), rest: hundredths % 100 };
+    });
+    const missing = count - shares.reduce((sum, { whole }) => sum + whole, 0);
+    const lucky = [...shares].sort((a, b) => b.rest - a.rest || a.index - b.index).slice(0, missing).map(({ index }) => index);
+    return shares.map(({ index, whole }) => whole + (lucky.includes(index) ? 1 : 0));
+  };
+  var planExam = (count, { includeAi }) => {
+    assertQuestionCount(count);
+    const totals = allocateByWeight(count);
+    const ais = allocateByWeight(includeAi ? Math.round(count * AI_SHARE) : 0);
+    return EXAM_DOMAINS.map(({ id }, i) => ({ domain: id, exam: totals[i] - ais[i], ai: ais[i] }));
+  };
+  var pickLeastRecent = (candidates, count, { random: random2, recentIds = [] }) => {
+    const lastSeen = new Map(recentIds.map((id, index) => [id, index]));
+    const seenAt = ({ id }) => lastSeen.get(id) ?? -1;
+    return shuffle(candidates, random2).sort((a, b) => seenAt(a) - seenAt(b)).slice(0, count);
+  };
+  var selectQuestions = (pool, plan, { random: random2, recentIds = [] }) => {
+    const pick = (domain, kind, count) => {
+      const candidates = pool.filter((q) => q.domain === domain && q.kind === kind);
+      if (candidates.length < count) {
+        throw new RangeError(
+          `${domain} / ${kind} の問題が足りません: ${candidates.length} / ${count}`
+        );
+      }
+      return pickLeastRecent(candidates, count, { random: random2, recentIds });
+    };
+    const picked = plan.flatMap(({ domain, exam, ai }) => [
+      ...pick(domain, "exam", exam),
+      ...pick(domain, "ai", ai)
+    ]);
+    return shuffle(picked, random2);
   };
 
   // src/domain/quiz-session.js
@@ -921,15 +938,16 @@ dialog .actions {
     rememberBankQuestions(deps2, questions);
     return startSession(questions, { random: random2 });
   };
-  var startFromUnknown = (deps2, { count, includeAi }) => {
-    const { history, random: random2 } = deps2;
-    const questions = pickLeastRecent(unknownQuestions(deps2, { includeAi }), count, {
+  var startFromSaved = ({ history, random: random2 }, candidates, count) => {
+    const questions = pickLeastRecent(candidates, count, {
       random: random2,
       recentIds: history.recentIds()
     });
     history.remember(questions.map(({ id }) => id));
     return startSession(shuffle(questions, random2), { random: random2 });
   };
+  var startFromUnknown = (deps2, settings2) => startFromSaved(deps2, unknownQuestions(deps2, settings2), settings2.count);
+  var startFromMistakes = (deps2, settings2) => startFromSaved(deps2, mistakenQuestions(deps2, settings2), settings2.count);
   var retryUnknown = (deps2, { questions }) => {
     const { random: random2 } = deps2;
     return startSession(shuffle(unknownAmong(deps2, questions), random2), { random: random2 });
@@ -1013,15 +1031,27 @@ dialog .actions {
       const ids = read("recent");
       return Array.isArray(ids) ? ids : [];
     };
-    const loadLabels = () => {
-      const entries = read("labels");
-      return (Array.isArray(entries) ? entries : []).filter((entry) => typeof entry?.id === "string" && isLabel(entry.label)).map(({ id, label, question }) => ({ id, label, question: questionOrNull(question) }));
+    const questionEntries = (key, isValid = () => true) => {
+      const load = () => {
+        const entries = read(key);
+        return (Array.isArray(entries) ? entries : []).filter((entry) => typeof entry?.id === "string" && isValid(entry)).map((entry) => ({ ...entry, question: questionOrNull(entry.question) }));
+      };
+      const except = (id) => load().filter((entry) => entry.id !== id);
+      return {
+        load,
+        save: (entry) => write(key, [...except(entry.id), entry]),
+        remove: (id) => write(key, except(id))
+      };
     };
-    const labelsExcept = (id) => loadLabels().filter((entry) => entry.id !== id);
+    const labels = questionEntries("labels", ({ label }) => isLabel(label));
+    const mistakes = questionEntries("mistakes");
     return {
-      loadLabels,
-      saveLabel: (entry) => write("labels", [...labelsExcept(entry.id), entry]),
-      removeLabel: (id) => write("labels", labelsExcept(id)),
+      loadLabels: labels.load,
+      saveLabel: labels.save,
+      removeLabel: labels.remove,
+      loadMistakes: mistakes.load,
+      saveMistake: mistakes.save,
+      removeMistake: mistakes.remove,
       recentIds,
       remember: (ids) => {
         const added = new Set(ids);
@@ -1645,7 +1675,7 @@ ${KIND_INSTRUCTIONS[kind]}
     const mix = generatedCount === 0 ? "内蔵の問題で始めます。" : `新しい問題${generatedCount}問と、内蔵の問題${total - generatedCount}問で始めます。`;
     return reason + mix;
   };
-  var unknownButtonText = (available, count) => available > count ? `わからない問題だけ（${available}問から${count}問）` : `わからない問題だけ（${available}問）`;
+  var filteredButtonText = (name, available, count) => available > count ? `${name}（${available}問から${count}問）` : `${name}（${available}問）`;
   var resultHeadline = ({ total, correct, percent, unanswered, remembered }) => unanswered === total ? {
     label: "おぼえたカード",
     value: remembered,
@@ -1656,9 +1686,11 @@ ${KIND_INSTRUCTIONS[kind]}
   var homeScreen = ({
     settings: settings2,
     savedSession,
+    countMistakes,
     countUnknown,
     onChange,
     onStart,
+    onStartMistakes,
     onStartUnknown,
     onGenerate,
     onResume,
@@ -1689,27 +1721,33 @@ ${KIND_INSTRUCTIONS[kind]}
       startNew = action;
       confirmation.showModal();
     };
-    const unknownButton = h("button", {
-      class: "button plain",
-      onclick: confirmFirst(onStartUnknown)
-    });
+    const filteredButton = (name, countAvailable, onclick) => {
+      const element2 = h("button", { class: "button plain", onclick: confirmFirst(onclick) });
+      const refresh = () => {
+        const available = countAvailable();
+        element2.textContent = filteredButtonText(name, available, settings2.count);
+        element2.disabled = available === 0;
+      };
+      return { element: element2, refresh };
+    };
+    const mistakes = filteredButton("まちがえた問題だけ", countMistakes, onStartMistakes);
+    const unknown = filteredButton("わからない問題だけ", countUnknown, onStartUnknown);
     const unknownNote = h(
       "p",
       { class: "note" },
       "解答のあとに「わからない」を付けると、その問題だけを出せます。"
     );
-    const refreshUnknown = () => {
-      const available = countUnknown();
-      unknownButton.textContent = unknownButtonText(available, settings2.count);
-      unknownButton.disabled = available === 0;
-      unknownNote.hidden = available > 0;
+    const refreshFiltered = () => {
+      mistakes.refresh();
+      unknown.refresh();
+      unknownNote.hidden = !unknown.element.disabled;
     };
     const change = (changed) => {
       settings2 = { ...settings2, ...changed };
       onChange(changed);
-      refreshUnknown();
+      refreshFiltered();
     };
-    refreshUnknown();
+    refreshFiltered();
     const generateButton = h(
       "button",
       { class: "button plain", hidden: true, onclick: confirmFirst(onGenerate) },
@@ -1776,7 +1814,8 @@ ${KIND_INSTRUCTIONS[kind]}
           inProgress ? `つづきから（${progress}）` : "前回の結果を見る"
         ),
         h("button", { class: "button", onclick: confirmFirst(onStart) }, "スタート"),
-        unknownButton,
+        mistakes.element,
+        unknown.element,
         unknownNote,
         generateButton
       ),
@@ -1812,6 +1851,7 @@ ${KIND_INSTRUCTIONS[kind]}
     notice,
     getLabel,
     onLabel,
+    onAnswer,
     onUpdate,
     onPaneChange,
     onQuit
@@ -1900,6 +1940,7 @@ ${KIND_INSTRUCTIONS[kind]}
             disabled: answered,
             onclick: () => {
               update(answer(session, index));
+              onAnswer(question, index);
               renderChoices();
               syncLabel();
               const result2 = panes[0].querySelector(".result");
@@ -2095,6 +2136,7 @@ ${KIND_INSTRUCTIONS[kind]}
     bank: loadQuestionBank(),
     history: storage,
     labels: storage,
+    mistakes: storage,
     random,
     generator: null
   };
@@ -2120,12 +2162,14 @@ ${KIND_INSTRUCTIONS[kind]}
     home = homeScreen({
       settings,
       savedSession,
+      countMistakes: () => mistakenQuestions(deps, settings).length,
       countUnknown: () => unknownQuestions(deps, settings).length,
       onChange: (change) => {
         settings = { ...settings, ...change };
         storage.saveSettings(settings);
       },
       onStart: () => showQuiz(startFromBank(deps, settings)),
+      onStartMistakes: () => showQuiz(startFromMistakes(deps, settings)),
       onStartUnknown: () => showQuiz(startFromUnknown(deps, settings)),
       onGenerate: generate,
       onResume: () => resume(savedSession),
@@ -2144,6 +2188,7 @@ ${KIND_INSTRUCTIONS[kind]}
         initialPane: pane,
         getLabel: (question) => labelOf(deps, question),
         onLabel: (question, label) => labelQuestion(deps, question, label),
+        onAnswer: (question, choiceIndex) => recordAnswer(deps, question, choiceIndex),
         onUpdate: (updated) => {
           if (isFinished(updated)) showResult(updated);
           else storage.saveSession(updated);

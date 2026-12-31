@@ -1,9 +1,9 @@
+import { toQuestions, toSavedEntry } from './saved-questions.js'
+
 /** 問題にラベルを付ける。label が null なら外す */
 export const labelQuestion = ({ bank, labels }, question, label) => {
   if (label === null) return labels.removeLabel(question.id)
-  // Claude が作った問題は内蔵の問題にないため、本文も残さないと、あとで出題できない
-  const inBank = bank.some(({ id }) => id === question.id)
-  labels.saveLabel({ id: question.id, label, question: inBank ? null : question })
+  labels.saveLabel({ ...toSavedEntry(bank, question), label })
 }
 
 export const labelOf = ({ labels }, { id }) =>
@@ -20,12 +20,10 @@ export const unknownAmong = ({ labels }, questions) => {
   return questions.filter(({ id }) => unknownIds.has(id))
 }
 
-/** 「わからない」を付けた問題。AI予想をまぜない設定なら、AI予想の問題は除く */
-export const unknownQuestions = ({ bank, labels }, { includeAi }) => {
-  const byId = new Map(bank.map((question) => [question.id, question]))
-  return labels
-    .loadLabels()
-    .filter(({ label }) => label === 'unknown')
-    .map(({ id, question }) => byId.get(id) ?? question)
-    .filter((question) => question !== null && (includeAi || question.kind !== 'ai'))
-}
+/** 「わからない」を付けた問題 */
+export const unknownQuestions = ({ bank, labels }, settings) =>
+  toQuestions(
+    bank,
+    labels.loadLabels().filter(({ label }) => label === 'unknown'),
+    settings
+  )
