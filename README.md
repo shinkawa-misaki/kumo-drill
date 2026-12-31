@@ -32,6 +32,17 @@ claude.ai に公開するときは、`index.html`・`styles.css`・`src/`・`dis
 - 記録は置き場の住所ごとに分かれる。claude.ai のページの記録は引き継がない
 - `pwa/icon.svg` を直したら、`pwa/icons/` の PNG も作り直す（Mac: `sips -s format png -z 512 512 pwa/icon.svg --out pwa/icons/icon-512.png`。ほかに 192 と、`apple-touch-icon.png` の 180）
 
+### AWS に置く
+
+```bash
+AWS_PROFILE=<個人用の設定の名前> AWS_ACCOUNT=<アカウント番号> aws/deploy.sh
+```
+
+- 直したあとに同じコマンドを実行すると更新になる。番号が接続先と違えば、何もせずに止まる
+- 使うのは S3 と CloudFront だけ。CloudFront の無料枠（毎月 1TB・1,000 万リクエスト、2026-12 時点）に収まる使い方なら、かかるのは S3 の分だけで、ふつうは月 1 円に満たない。無料枠を超えた分は請求される
+- 住所を知っている人は誰でも開ける。学習の記録は、それぞれの端末の外に出ない
+- やめるときは、S3 のバケットを空にしてから、CloudFormation のスタック `kumo-drill` を消す
+
 ## 問題について
 
 - 実際の過去問は AWS が公開しておらず、受験者には守秘義務がある。そのため、過去問や流出した問題は入れない。公開された[試験ガイド](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html)の範囲に沿って、新しく作る
@@ -47,6 +58,7 @@ claude.ai に公開するときは、`index.html`・`styles.css`・`src/`・`dis
 | `src/application/`    | 挑戦を始める手順。問題の入手先と記録は引数で受け取る                                                   |
 | `src/infrastructure/` | 内蔵の問題、Claude による問題作り、ブラウザへの保存、オフラインの準備                                  |
 | `pwa/`                | ホーム画面に入れて使う版だけに置くファイル（`sw.js`・アイコンなど）                                    |
+| `aws/`                | AWS の設定（`template.yaml`）と、置く手順（`deploy.sh`）                                               |
 | `src/ui/`             | 画面                                                                                                   |
 
 `domain` はほかの層を読み込まない。`application` と `infrastructure` は `domain` だけを、`ui` の各画面は `domain` だけを読み込む。全層を組み立てるのは `src/ui/app.js` だけにする。
