@@ -1,0 +1,32 @@
+/** 横スクロールの位置から、見えている画面（0: 4択 / 1: カード）を求める */
+export const paneAt = (scrollLeft, width) =>
+  width > 0 ? Math.min(1, Math.max(0, Math.round(scrollLeft / width))) : 0
+
+const REASONS = {
+  rate_limited: 'Claude の利用回数の上限に達しました。',
+  not_granted: 'Claude の利用が許可されていません。',
+  sampling_disabled: 'このアカウントでは Claude を使えません。',
+  session_expired: 'claude.ai にもう一度ログインしてください。',
+  cancelled: '',
+}
+
+/** 頼んだとおりに作れなかったときだけ、何が出題されるかを伝える */
+export const generationNotice = ({ generatedCount, total, error }) => {
+  if (generatedCount === total) return null
+  const reason = error === null ? '' : REASONS[error] ?? '新しい問題を最後まで作れませんでした。'
+  const mix =
+    generatedCount === 0
+      ? '内蔵の問題で始めます。'
+      : `新しい問題${generatedCount}問と、内蔵の問題${total - generatedCount}問で始めます。`
+  return reason + mix
+}
+
+/** カードだけで学んだ人に「正解 0 問」と見せないため、使ったほうの成果を見出しにする */
+export const resultHeadline = ({ total, correct, percent, unanswered, remembered }) =>
+  unanswered === total
+    ? {
+        label: 'おぼえたカード',
+        value: remembered,
+        percent: Math.round((remembered / total) * 100),
+      }
+    : { label: '4択の正解', value: correct, percent }

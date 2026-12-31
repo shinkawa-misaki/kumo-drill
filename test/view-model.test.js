@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { generationNotice, paneAt, resultHeadline } from '../src/ui/view-model.js'
+
+test('指を離した位置に近いほうの画面を選ぶこと', () => {
+  assert.equal(paneAt(0, 390), 0)
+  assert.equal(paneAt(180, 390), 0)
+  assert.equal(paneAt(210, 390), 1)
+  assert.equal(paneAt(390, 390), 1)
+  assert.equal(paneAt(-30, 390), 0)
+  assert.equal(paneAt(500, 390), 1)
+  assert.equal(paneAt(0, 0), 0)
+})
+
+test('全問を新しく作れたときは、お知らせを出さないこと', () => {
+  assert.equal(generationNotice({ generatedCount: 10, total: 10, error: null }), null)
+})
+
+test('足りない分を内蔵の問題で埋めたことを、理由とともに知らせること', () => {
+  const notice = generationNotice({ generatedCount: 4, total: 10, error: 'rate_limited' })
+  assert.match(notice, /4問/)
+  assert.match(notice, /6問/)
+  assert.match(notice, /利用回数/)
+})
+
+test('1問も作れなかったときは、内蔵の問題で始めたことを知らせること', () => {
+  const notice = generationNotice({ generatedCount: 0, total: 10, error: 'not_granted' })
+  assert.match(notice, /内蔵の問題/)
+  assert.match(notice, /許可/)
+})
+
+test('自分で途中から始めたときは、失敗とは言わないこと', () => {
+  const notice = generationNotice({ generatedCount: 4, total: 10, error: 'cancelled' })
+  assert.doesNotMatch(notice, /できません|失敗/)
+})
+
+test('4択に1問も答えていなければ、おぼえたカードの数を見出しにすること', () => {
+  const base = { total: 10, correct: 0, percent: 0, remembered: 7 }
+  assert.deepEqual(resultHeadline({ ...base, unanswered: 10 }), {
+    label: 'おぼえたカード',
+    value: 7,
+    percent: 70,
+  })
+  assert.deepEqual(resultHeadline({ ...base, correct: 8, percent: 80, unanswered: 0 }), {
+    label: '4択の正解',
+    value: 8,
+    percent: 80,
+  })
+})

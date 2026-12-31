@@ -1,0 +1,162 @@
+import { startFromBank, startWithGenerated } from '../application/start-quiz.js'
+import * as Session from '../domain/quiz-session.js'
+import { saveApp } from '../infrastructure/app-download.js'
+import { createBrowserStorage } from '../infrastructure/browser-storage.js'
+import { createClaudeQuestionGenerator } from '../infrastructure/claude-question-generator.js'
+import { loadQuestionBank } from '../infrastructure/question-bank.js'
+import { generatingScreen } from './generating-screen.js'
+import { homeScreen } from './home-screen.js'
+import { quizScreen } from './quiz-screen.js'
+import { resultScreen } from './result-screen.js'
+import { generationNotice } from './view-model.js'
+
+// この画面では、もう一度頼んでも必ず断られるエラー
+const PERMANENT_ERRORS = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled']
+
+const openLocalStorage = () => {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+const root = document.getElementById('app')
+const storage = createBrowserStorage(openLocalStorage())
+const random = Math.random
+const deps = { bank: loadQuestionBank(), history: storage, random, generator: null }
+
+let settings = storage.loadSettings()
+let pane = 0
+let screen = 'home'
+let downloads = null
+let home = null
+
+const refreshAvailable = () =>
+  home?.setAvailable({ generate: deps.generator !== null, save: downloads !== null })
+
+const show = (name, element) => {
+  screen = name
+  root.replaceChildren(element)
+  window.scrollTo(0, 0)
+  element.querySelector('h1')?.focus({ preventScroll: true })
+}
+
+const showHome = () => {
+  const savedSession = storage.loadSession()
+  home = homeScreen({
+    settings,
+    savedSession,
+    onChange: (change) => {
+      settings = { ...settings, ...change }
+      storage.saveSettings(settings)
+    },
+    onStart: () => showQuiz(startFromBank(deps, settings)),
+    onGenerate: generate,
+    onResume: () => resume(savedSession),
+    onSaveApp: () => saveApp(downloads),
+  })
+  refreshAvailable()
+  show('home', home.element)
+}
+
+const showQuiz = (session, { notice = null } = {}) => {
+  storage.saveSession(session)
+  show(
+    'quiz',
+    quizScreen({
+      session,
+      notice,
+      initialPane: pane,
+      onUpdate: (updated) => {
+        if (Session.isFinished(updated)) showResult(updated)
+        else storage.saveSession(updated)
+      },
+      onPaneChange: (index) => {
+        pane = index
+      },
+      onQuit: showHome,
+    })
+  )
+}
+
+const showResult = (session) => {
+  // 読み直しても結果を見直し、再挑戦できるように、終わった挑戦も残す
+  storage.saveSession(session)
+  show(
+    'result',
+    resultScreen({
+      summary: Session.summarize(session),
+      onRetry: () => showQuiz(Session.retry(session, { random })),
+      onRetryMistakes: () => showQuiz(Session.retryMistakes(session, { random })),
+      onNew: () => (deps.generator ? generate() : showQuiz(startFromBank(deps, settings))),
+      onHome: showHome,
+    })
+  )
+}
+
+const resume = (session) => (Session.isFinished(session) ? showResult(session) : showQuiz(session))
+
+const generate = async () => {
+  const total = settings.count
+  const controller = new AbortController()
+  let abandoned = false
+  const { element, setProgress } = generatingScreen({
+    total,
+    onStartNow: () => controller.abort(),
+    onBack: () => {
+      abandoned = true
+      controller.abort()
+      showHome()
+    },
+  })
+  show('generating', element)
+
+  const started = await startWithGenerated(deps, {
+    ...settings,
+    onProgress: setProgress,
+    signal: controller.signal,
+    isAbandoned: () => abandoned,
+  })
+  if (started === null) return
+  const { session, generatedCount, error } = started
+  if (PERMANENT_ERRORS.includes(error)) deps.generator = null
+  showQuiz(session, { notice: generationNotice({ generatedCount, total, error }) })
+}
+
+// claude.ai の外では使えない機能。つながったときだけ、ホームにボタンを足す
+const connectClaude = async (name, enable) => {
+  const capability = await window.claude?.use?.(name).catch(() => null)
+  if (!capability) return
+  enable(capability)
+  refreshAvailable()
+}
+
+// HTML に書くと、応答の遅い回線でフォントを待つ間、アプリが始まらない
+const loadFonts = () => {
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href =
+    'https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap'
+  document.head.append(link)
+}
+
+// 新しい版が公開されるとページが読み直されるため、挑戦中か結果の画面なら、そこに戻す
+const start = (previous) => {
+  const session = ['quiz', 'result'].includes(previous?.screen) ? storage.loadSession() : null
+  pane = previous?.pane === 1 ? 1 : 0
+  if (session) resume(session)
+  else showHome()
+  loadFonts()
+  connectClaude('sample', (sample) => {
+    deps.generator = createClaudeQuestionGenerator(sample)
+  })
+  connectClaude('downloads', (capability) => {
+    downloads = capability
+  })
+}
+
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({ screen, pane }))
+if (hot?.ready) hot.ready(start)
+else start(hot?.data)
