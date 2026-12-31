@@ -31,8 +31,6 @@ export const currentQuestion = ({ questions, position }) => questions[position]
 
 export const currentAnswer = ({ answers, position }) => answers[position]
 
-export const isRemembered = ({ remembered, position }) => remembered[position]
-
 export const answer = (session, choiceIndex) => {
   assertInProgress(session)
   if (currentAnswer(session) !== null) throw new Error('この問題は回答済みです')

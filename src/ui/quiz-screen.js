@@ -1,4 +1,5 @@
 import { domainLabel } from '../domain/exam-domain.js'
+import { LABELS, labelText } from '../domain/label.js'
 import { isCorrect } from '../domain/question.js'
 import * as Session from '../domain/quiz-session.js'
 import { h } from './dom.js'
@@ -22,6 +23,8 @@ export const quizScreen = ({
   session,
   initialPane = 0,
   notice,
+  getLabel,
+  onLabel,
   onUpdate,
   onPaneChange,
   onQuit,
@@ -82,6 +85,35 @@ export const quizScreen = ({
     pager.scrollTo({ left: index * pager.clientWidth, behavior: reduced ? 'auto' : behavior })
   }
 
+  const labelButtons = (onSelect) =>
+    h(
+      'div',
+      { class: 'labels', role: 'group', 'aria-label': 'この問題のラベル' },
+      LABELS.map(({ id, text }) =>
+        h('button', { class: 'button plain', onclick: () => onSelect(id) }, text)
+      )
+    )
+
+  // 作り直すと、押したボタンのフォーカスと、カードの表裏が失われるため、表示だけを変える
+  const syncLabel = () => {
+    const current = getLabel(Session.currentQuestion(session))
+    for (const group of pager.querySelectorAll('.labels')) {
+      LABELS.forEach(({ id }, i) =>
+        group.children[i].setAttribute('aria-pressed', String(id === current))
+      )
+    }
+    const note = panes[1].querySelector('.label-note')
+    note.hidden = current === null
+    note.textContent = current === null ? '' : `ラベル：${labelText(current)}`
+  }
+
+  /** 付けたラベルをもう一度押すと外れる */
+  const toggleLabel = (label) => {
+    const question = Session.currentQuestion(session)
+    onLabel(question, getLabel(question) === label ? null : label)
+    syncLabel()
+  }
+
   const renderChoices = () => {
     const question = Session.currentQuestion(session)
     const chosen = Session.currentAnswer(session)
@@ -99,6 +131,7 @@ export const quizScreen = ({
           onclick: () => {
             update(Session.answer(session, index))
             renderChoices()
+            syncLabel()
             const result = panes[0].querySelector('.result')
             result.focus({ preventScroll: true })
             result.scrollIntoView({ block: 'nearest' })
@@ -122,7 +155,8 @@ export const quizScreen = ({
             'a',
             { href: question.sourceUrl, target: '_blank', rel: 'noopener noreferrer' },
             'くわしく見る（AWS）'
-          )
+          ),
+        labelButtons(toggleLabel)
       )
 
     panes[0].replaceChildren(
@@ -142,13 +176,10 @@ export const quizScreen = ({
     const side = h('small', {})
     const text = h('span', { 'aria-live': 'polite' })
     const card = h('button', { class: 'card', onclick: () => flip() }, side, text)
-    const rate = (remembered) => move((s) => Session.next(Session.markCard(s, remembered)))
-    const rating = h(
-      'div',
-      { class: 'rating' },
-      h('button', { class: 'button plain', onclick: () => rate(false) }, 'まだ'),
-      h('button', { class: 'button mint', onclick: () => rate(true) }, 'おぼえた')
-    )
+    const rating = labelButtons((label) => {
+      onLabel(question, label)
+      move((s) => Session.next(Session.markCard(s, label === 'known')))
+    })
     const show = () => {
       card.classList.toggle('back', flipped)
       side.textContent = flipped ? 'こたえ' : 'タップでめくる'
@@ -163,13 +194,12 @@ export const quizScreen = ({
     show()
 
     panes[1].replaceChildren(
-      ...[
-        questionTags(question),
-        Session.isRemembered(session) ? h('p', { class: 'remembered' }, 'おぼえた印つき') : null,
-        card,
-        rating,
-      ].filter(Boolean)
+      questionTags(question),
+      h('p', { class: 'label-note' }),
+      card,
+      rating
     )
+    syncLabel()
   }
 
   const render = () => {

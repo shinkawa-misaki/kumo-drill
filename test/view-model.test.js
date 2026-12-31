@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generationNotice, paneAt, resultHeadline } from '../src/ui/view-model.js'
+import { generationNotice, paneAt, resultHeadline, unknownButtonText } from '../src/ui/view-model.js'
 
 test('指を離した位置に近いほうの画面を選ぶこと', () => {
   assert.equal(paneAt(0, 390), 0)
@@ -46,4 +46,10 @@ test('4択に1問も答えていなければ、おぼえたカードの数を見
     value: 8,
     percent: 80,
   })
+})
+
+test('わからない問題が設定した問題数より多いときだけ、出る数も示すこと', () => {
+  assert.equal(unknownButtonText(0, 10), 'わからない問題だけ（0問）')
+  assert.equal(unknownButtonText(10, 10), 'わからない問題だけ（10問）')
+  assert.equal(unknownButtonText(23, 10), 'わからない問題だけ（23問から10問）')
 })

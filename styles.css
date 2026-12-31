@@ -121,10 +121,6 @@ small,
   background: var(--sky);
 }
 
-.button.mint {
-  background: var(--mint);
-}
-
 .button.plain {
   background: var(--white);
 }
@@ -574,19 +570,30 @@ dialog .actions {
   color: var(--ink);
 }
 
-.remembered {
+.label-note {
   font-size: 14px;
   font-weight: 700;
 }
 
-.rating {
+.labels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px 5px;
 }
 
-.rating.waiting {
+.labels .button {
+  min-height: 48px;
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
+.labels .button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.labels.waiting {
   visibility: hidden;
 }
 
