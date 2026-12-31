@@ -1,5 +1,5 @@
 #!/bin/bash
-# スマホに入れる版（dist/pwa/）を、自分の AWS アカウントに置く。直したあとに実行し直すと更新になる
+# スマホに入れる版（app/）を、自分の AWS アカウントに置く。直したあとに実行し直すと更新になる
 #   AWS_PROFILE=<個人用> AWS_ACCOUNT=<アカウント番号> aws/deploy.sh
 # 会社用の設定で動かしてしまわないように、番号が一致しなければ止まる
 set -euo pipefail
@@ -24,8 +24,8 @@ BUCKET="$(out Bucket)"
 
 echo "3/3 アプリのファイルを置く"
 # 版の目印になる sw.js は、ほかのファイルがそろってから最後に置く
-put() { aws s3 cp "dist/pwa/$1" "s3://$BUCKET/$1" --content-type "$2" --cache-control no-cache --only-show-errors; }
-for ICON in dist/pwa/icons/*.png; do put "icons/${ICON##*/}" image/png; done
+put() { aws s3 cp "app/$1" "s3://$BUCKET/$1" --content-type "$2" --cache-control no-cache --only-show-errors; }
+for ICON in app/icons/*.png; do put "icons/${ICON##*/}" image/png; done
 put manifest.webmanifest application/manifest+json
 put index.html "text/html; charset=utf-8"
 put sw.js "text/javascript; charset=utf-8"

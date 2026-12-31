@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>くもドリル</title>
+    <meta
+      name="claude:search"
+      content="AWS SAA（ソリューションアーキテクト アソシエイト、SAA-C03）の学習アプリ。4択クイズとフラッシュカードを左右のスワイプで切り替え、10問から本番と同じ65問まで選べる。Claude に新しい問題を作ってもらうこともできる。ピンクと黄色のポップな画面に雲のキャラクターがいる、スマホ向けのクイズ・暗記カード。"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <style>
+:root {
+  --pink: #ffa9cb;
+  --pink-soft: #ffe3ef;
+  --yellow: #ffdc4a;
+  --sky: #a9e4ff;
+  --mint: #b5f0cf;
+  --rose: #ffc9c9;
+  --white: #ffffff;
+  --ink: #43204f;
+  --ink-soft: #75507f;
+  --line: 3px solid var(--ink);
+  --radius: 22px;
+  --title: 'Mochiy Pop One', 'Hiragino Maru Gothic ProN', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  color-scheme: only light;
+  margin: 0;
+  background: var(--pink);
+  color: var(--ink);
+  font: 500 16px/1.6 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  word-break: auto-phrase;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+h1:focus,
+.result:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+
+small,
+.note,
+.detail {
+  font-size: 14px;
+}
+
+/* 枠 */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 520px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+.actions {
+  display: grid;
+  gap: 14px;
+  margin-top: auto;
+}
+
+.button {
+  min-height: 56px;
+  padding: 10px 16px;
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: 999px;
+  box-shadow: 0 5px 0 var(--ink);
+  font-family: var(--title);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button.sky {
+  background: var(--sky);
+}
+
+.button.mint {
+  background: var(--mint);
+}
+
+.button.plain {
+  background: var(--white);
+}
+
+progress {
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--white);
+}
+
+progress::-webkit-progress-value {
+  background: var(--yellow);
+}
+
+progress::-moz-progress-bar {
+  background: var(--yellow);
+}
+
+/* ホーム・結果 */
+.hero {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.hero h1,
+.making h1 {
+  font: 400 clamp(26px, 8vw, 40px) / 1.2 var(--title);
+}
+
+.mascot {
+  display: block;
+  width: min(56vw, 230px);
+  margin: 0 auto;
+  animation: float 3s ease-in-out infinite;
+}
+
+.mascot .shadow {
+  fill: var(--ink);
+  opacity: 0.15;
+}
+
+.mascot .body {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.mascot .cheek {
+  fill: var(--pink);
+}
+
+.mascot .open,
+.mascot .dots {
+  fill: var(--ink);
+}
+
+.mascot .smile,
+.mascot .mouth {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.mascot .stars {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.mascot:not([data-mood='cheer']) :is(.smile, .stars),
+.mascot[data-mood='cheer'] .open,
+.mascot:not([data-mood='think']) .dots {
+  display: none;
+}
+
+legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-family: var(--title);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.count input {
+  position: absolute;
+  opacity: 0;
+}
+
+.count span {
+  display: grid;
+  place-content: center;
+  height: 64px;
+  border: var(--line);
+  border-radius: 16px;
+  font: 400 19px/1.2 var(--title);
+  text-align: center;
+  cursor: pointer;
+}
+
+.count small {
+  font-size: 13px;
+}
+
+.count input:checked + span {
+  background: var(--yellow);
+  box-shadow: inset 0 -5px 0 rgb(67 32 79 / 20%);
+}
+
+.count input:focus-visible + span {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  flex: none;
+  width: 58px;
+  height: 34px;
+  margin: 0;
+  background: radial-gradient(circle at 15px 50%, var(--ink) 9px, transparent 10px) var(--white);
+  border: var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.switch input:checked {
+  background: radial-gradient(circle at 37px 50%, var(--ink) 9px, transparent 10px) var(--mint);
+}
+
+.switch small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.note {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.score {
+  text-align: center;
+}
+
+.score strong {
+  display: block;
+  font: 400 48px/1.1 var(--title);
+}
+
+.detail {
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.domains {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+
+.domains li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+}
+
+.domains progress {
+  grid-column: 1 / -1;
+}
+
+dialog {
+  width: min(100% - 32px, 440px);
+  padding: 24px 20px;
+  background: var(--white);
+  color: inherit;
+  border: var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+dialog::backdrop {
+  background: rgb(67 32 79 / 55%);
+}
+
+dialog h2 {
+  font: 400 22px/1.3 var(--title);
+}
+
+dialog .actions {
+  margin-top: 20px;
+}
+
+/* 作成中 */
+.making {
+  justify-content: center;
+  text-align: center;
+}
+
+.making .actions {
+  margin-top: 12px;
+}
+
+.making-count {
+  font: 400 24px/1.2 var(--title);
+}
+
+/* 挑戦中。上下のバーを固定し、問題だけが縦に動く */
+.quiz {
+  gap: 12px;
+  height: 100vh;
+  height: 100dvh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.topbar,
+.tabs,
+.bottombar,
+.notice {
+  margin-inline: 16px;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.quit,
+.close,
+.link {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.counter {
+  font: 400 16px/1 var(--title);
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--sky);
+  border: var(--line);
+  border-radius: 16px;
+  font-size: 14px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: 999px;
+}
+
+.tab {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--title);
+}
+
+.tab[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.pager {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.pager::-webkit-scrollbar {
+  display: none;
+}
+
+.pane {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  padding: 2px 12px;
+  background: var(--pink-soft);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tag.ai {
+  background: var(--sky);
+}
+
+.stem {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+.choice {
+  display: grid;
+  gap: 2px;
+  min-height: 60px;
+  padding: 12px 16px;
+  align-content: center;
+  background: var(--white);
+  border: var(--line);
+  border-radius: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.choice:active:enabled {
+  background: var(--yellow);
+}
+
+.choice:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+.choice strong {
+  font-size: 13px;
+}
+
+.choice.correct {
+  background: var(--mint);
+}
+
+.choice.wrong {
+  background: var(--rose);
+}
+
+.choice.rest {
+  border-color: transparent;
+}
+
+.result {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.result h3 {
+  font: 400 20px/1.3 var(--title);
+}
+
+.result a {
+  min-height: 44px;
+  align-content: center;
+  color: inherit;
+  font-weight: 700;
+}
+
+.card {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-rows: auto 1fr;
+  min-height: 220px;
+  padding: 20px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: 28px;
+  box-shadow: 0 7px 0 var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.card span {
+  align-self: center;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.card small {
+  color: var(--ink-soft);
+}
+
+.card.back {
+  background: var(--yellow);
+}
+
+.card.back small {
+  color: var(--ink);
+}
+
+.remembered {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rating {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.rating.waiting {
+  visibility: hidden;
+}
+
+.bottombar {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  padding-bottom: 5px;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (max-height: 640px) {
+  .home .mascot,
+  .result-screen .mascot {
+    width: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot {
+    animation: none;
+  }
+}
+
+/* 横向きのスマホ。問題の見える高さを確保する */
+@media (max-height: 480px) {
+  .quiz {
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  .card {
+    min-height: 130px;
+  }
+
+  .quiz .button {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
+
+</style>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffa9cb" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>このアプリを使うには、JavaScript を有効にしてください。</noscript>
+    <template id="mascot">
+      <svg class="mascot" viewBox="0 0 200 140" aria-hidden="true">
+        <ellipse class="shadow" cx="100" cy="130" rx="58" ry="7" />
+        <path
+          class="body"
+          d="M52 116a32 32 0 0 1-4-63 40 40 0 0 1 72-17 31 31 0 0 1 42 25 28 28 0 0 1-8 55z"
+        />
+        <circle class="cheek" cx="68" cy="88" r="8" />
+        <circle class="cheek" cx="136" cy="88" r="8" />
+        <g class="eyes open">
+          <circle cx="82" cy="74" r="6" />
+          <circle cx="122" cy="74" r="6" />
+        </g>
+        <g class="eyes smile">
+          <path d="M74 77q8-11 16 0" />
+          <path d="M114 77q8-11 16 0" />
+        </g>
+        <path class="mouth" d="M93 85q9 11 18 0" />
+        <g class="dots">
+          <circle cx="166" cy="34" r="5" />
+          <circle cx="180" cy="18" r="8" />
+        </g>
+        <g class="stars">
+          <path d="M26 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" />
+          <path d="M176 12l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" />
+        </g>
+      </svg>
+    </template>
+    <script>
+(() => {
+  // src/domain/exam-domain.js
+  var EXAM_DOMAINS = Object.freeze([
+    Object.freeze({ id: "secure", label: "セキュアな設計", weight: 30 }),
+    Object.freeze({ id: "resilient", label: "弾力性のある設計", weight: 26 }),
+    Object.freeze({ id: "performing", label: "高パフォーマンスな設計", weight: 24 }),
+    Object.freeze({ id: "cost", label: "コストを最適化した設計", weight: 20 })
+  ]);
+  var FULL_EXAM_COUNT = 65;
+  var QUESTION_COUNTS = Object.freeze([10, 20, 35, 50, FULL_EXAM_COUNT]);
+  var isExamDomain = (id) => EXAM_DOMAINS.some((domain) => domain.id === id);
+  var domainLabel = (id) => EXAM_DOMAINS.find((domain) => domain.id === id).label;
+  var assertQuestionCount = (count) => {
+    if (!QUESTION_COUNTS.includes(count)) {
+      throw new RangeError(`問題数は ${QUESTION_COUNTS.join("・")} から選んでください: ${count}`);
+    }
+  };
+
+  // src/domain/random.js
+  var shuffle = (items, random2) => {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random2() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  };
+
+  // src/domain/exam-composition.js
+  var AI_SHARE = 0.2;
+  var allocateByWeight = (count) => {
+    const shares = EXAM_DOMAINS.map(({ weight }, index) => {
+      const hundredths = count * weight;
+      return { index, whole: Math.floor(hundredths / 100), rest: hundredths % 100 };
+    });
+    const missing = count - shares.reduce((sum, { whole }) => sum + whole, 0);
+    const lucky = [...shares].sort((a, b) => b.rest - a.rest || a.index - b.index).slice(0, missing).map(({ index }) => index);
+    return shares.map(({ index, whole }) => whole + (lucky.includes(index) ? 1 : 0));
+  };
+  var planExam = (count, { includeAi }) => {
+    assertQuestionCount(count);
+    const totals = allocateByWeight(count);
+    const ais = allocateByWeight(includeAi ? Math.round(count * AI_SHARE) : 0);
+    return EXAM_DOMAINS.map(({ id }, i) => ({ domain: id, exam: totals[i] - ais[i], ai: ais[i] }));
+  };
+  var selectQuestions = (pool, plan, { random: random2, recentIds = [] }) => {
+    const lastSeen = new Map(recentIds.map((id, index) => [id, index]));
+    const seenAt = ({ id }) => lastSeen.get(id) ?? -1;
+    const pick = (domain, kind, count) => {
+      const candidates = pool.filter((q) => q.domain === domain && q.kind === kind);
+      if (candidates.length < count) {
+        throw new RangeError(
+          `${domain} / ${kind} の問題が足りません: ${candidates.length} / ${count}`
+        );
+      }
+      return shuffle(candidates, random2).sort((a, b) => seenAt(a) - seenAt(b)).slice(0, count);
+    };
+    const picked = plan.flatMap(({ domain, exam, ai }) => [
+      ...pick(domain, "exam", exam),
+      ...pick(domain, "ai", ai)
+    ]);
+    return shuffle(picked, random2);
+  };
+
+  // src/domain/question.js
+  var QUESTION_KINDS = Object.freeze(["exam", "ai"]);
+  var CHOICE_COUNT = 4;
+  var requireText = (value, name) => {
+    if (typeof value !== "string" || value.trim() === "") {
+      throw new TypeError(`問題の${name}がありません`);
+    }
+    return value.trim();
+  };
+  var awsUrlOrNull = (value) => {
+    if (typeof value !== "string") return null;
+    try {
+      const { protocol, hostname, href } = new URL(value);
+      const isAws = hostname === "aws.amazon.com" || hostname.endsWith(".aws.amazon.com");
+      return protocol === "https:" && isAws ? href : null;
+    } catch {
+      return null;
+    }
+  };
+  var createQuestion = (raw) => {
+    if (raw === null || typeof raw !== "object") throw new TypeError("問題の形が正しくありません");
+    if (!isExamDomain(raw.domain)) throw new TypeError(`問題の分野が正しくありません: ${raw.domain}`);
+    if (!QUESTION_KINDS.includes(raw.kind)) {
+      throw new TypeError(`問題の種類が正しくありません: ${raw.kind}`);
+    }
+    if (!Array.isArray(raw.choices) || raw.choices.length !== CHOICE_COUNT) {
+      throw new TypeError(`問題の選択肢は ${CHOICE_COUNT} つ必要です`);
+    }
+    const choices = raw.choices.map((choice) => requireText(choice, "選択肢"));
+    if (new Set(choices).size !== CHOICE_COUNT) throw new TypeError("問題の選択肢が重複しています");
+    if (!isChoiceIndex(raw.answerIndex)) throw new TypeError("問題の正解の位置が正しくありません");
+    const sourceUrl = awsUrlOrNull(raw.sourceUrl);
+    if (raw.kind === "ai" && sourceUrl === null) throw new TypeError("AI予想の問題に根拠がありません");
+    return Object.freeze({
+      id: requireText(raw.id, "ID"),
+      domain: raw.domain,
+      kind: raw.kind,
+      stem: requireText(raw.stem, "問題文"),
+      choices: Object.freeze(choices),
+      answerIndex: raw.answerIndex,
+      explanation: requireText(raw.explanation, "解説"),
+      card: Object.freeze({
+        front: requireText(raw.card?.front, "カードの表"),
+        back: requireText(raw.card?.back, "カードの裏")
+      }),
+      sourceUrl
+    });
+  };
+  var isChoiceIndex = (index) => Number.isInteger(index) && index >= 0 && index < CHOICE_COUNT;
+  var isCorrect = (question, choiceIndex) => question.answerIndex === choiceIndex;
+  var shuffleChoices = (question, random2) => {
+    const order = shuffle([...question.choices.keys()], random2);
+    return createQuestion({
+      ...question,
+      choices: order.map((index) => question.choices[index]),
+      answerIndex: order.indexOf(question.answerIndex)
+    });
+  };
+
+  // src/domain/quiz-session.js
+  var begin = (questions) => {
+    if (questions.length === 0) throw new RangeError("問題は1問以上必要です");
+    return {
+      questions,
+      answers: questions.map(() => null),
+      remembered: questions.map(() => false),
+      position: 0
+    };
+  };
+  var replaceAt = (items, index, value) => items.map((item, i) => i === index ? value : item);
+  var assertInProgress = (session) => {
+    if (isFinished(session)) throw new Error("このセッションは終了しています");
+  };
+  var startSession = (questions, { random: random2 }) => begin(questions.map((question) => shuffleChoices(question, random2)));
+  var isFinished = ({ position, questions }) => position >= questions.length;
+  var currentQuestion = ({ questions, position }) => questions[position];
+  var currentAnswer = ({ answers, position }) => answers[position];
+  var isRemembered = ({ remembered, position }) => remembered[position];
+  var answer = (session, choiceIndex) => {
+    assertInProgress(session);
+    if (currentAnswer(session) !== null) throw new Error("この問題は回答済みです");
+    if (!isChoiceIndex(choiceIndex)) throw new RangeError("選択肢が正しくありません");
+    return { ...session, answers: replaceAt(session.answers, session.position, choiceIndex) };
+  };
+  var markCard = (session, value) => {
+    assertInProgress(session);
+    return { ...session, remembered: replaceAt(session.remembered, session.position, value) };
+  };
+  var next = (session) => ({
+    ...session,
+    position: Math.min(session.position + 1, session.questions.length)
+  });
+  var previous = (session) => ({ ...session, position: Math.max(session.position - 1, 0) });
+  var isAnsweredCorrectly = ({ questions, answers }, index) => answers[index] !== null && isCorrect(questions[index], answers[index]);
+  var summarize = (session) => {
+    const { questions, answers, remembered } = session;
+    const total = questions.length;
+    const correct = questions.filter((_, i) => isAnsweredCorrectly(session, i)).length;
+    const unanswered = answers.filter((choice) => choice === null).length;
+    const byDomain = EXAM_DOMAINS.map(({ id: domain }) => {
+      const indexes = [...questions.keys()].filter((i) => questions[i].domain === domain);
+      return {
+        domain,
+        correct: indexes.filter((i) => isAnsweredCorrectly(session, i)).length,
+        total: indexes.length
+      };
+    }).filter((row) => row.total > 0);
+    return {
+      total,
+      correct,
+      wrong: total - correct - unanswered,
+      unanswered,
+      percent: Math.round(correct / total * 100),
+      remembered: remembered.filter(Boolean).length,
+      byDomain
+    };
+  };
+  var retry = (session, { random: random2 }) => startSession(shuffle(session.questions, random2), { random: random2 });
+  var retryMistakes = (session, { random: random2 }) => startSession(
+    shuffle(
+      session.questions.filter((_, i) => !isAnsweredCorrectly(session, i)),
+      random2
+    ),
+    { random: random2 }
+  );
+  var restoreSession = (saved) => {
+    const session = begin(saved.questions.map(createQuestion));
+    const { answers, remembered, position } = saved;
+    const count = session.questions.length;
+    const valid = Array.isArray(answers) && answers.length === count && answers.every((choice) => choice === null || isChoiceIndex(choice)) && Array.isArray(remembered) && remembered.length === count && remembered.every((value) => typeof value === "boolean") && Number.isInteger(position) && position >= 0 && position <= count;
+    if (!valid) throw new TypeError("保存した内容が壊れています");
+    return { ...session, answers, remembered, position };
+  };
+
+  // src/application/start-quiz.js
+  var rememberBankQuestions = ({ bank, history }, questions) => {
+    const bankIds = new Set(bank.map(({ id }) => id));
+    history.remember(questions.map(({ id }) => id).filter((id) => bankIds.has(id)));
+  };
+  var startFromBank = (deps2, { count, includeAi }) => {
+    const { bank, history, random: random2 } = deps2;
+    const questions = selectQuestions(bank, planExam(count, { includeAi }), {
+      random: random2,
+      recentIds: history.recentIds()
+    });
+    rememberBankQuestions(deps2, questions);
+    return startSession(questions, { random: random2 });
+  };
+  var startWithGenerated = async (deps2, { count, includeAi, onProgress, signal, isAbandoned = () => false }) => {
+    const { bank, history, random: random2, generator } = deps2;
+    const plan = planExam(count, { includeAi });
+    const { questions: generated, error } = await generator.generate(plan, { onProgress, signal });
+    if (isAbandoned()) return null;
+    const recent = history.recentIds();
+    const recentSet = new Set(recent);
+    const unseenBankIds = bank.map(({ id }) => id).filter((id) => !recentSet.has(id));
+    const questions = selectQuestions([...generated, ...bank], plan, {
+      random: random2,
+      // 並び順が「古く出した順」と見なされるため、混ぜないと毎回同じ問題で埋まる
+      recentIds: [...shuffle(unseenBankIds, random2), ...recent]
+    });
+    rememberBankQuestions(deps2, questions);
+    const generatedIds = new Set(generated.map(({ id }) => id));
+    return {
+      session: startSession(questions, { random: random2 }),
+      generatedCount: questions.filter(({ id }) => generatedIds.has(id)).length,
+      error
+    };
+  };
+
+  // src/infrastructure/app-download.js
+  var FILENAME = "kumo-drill.html";
+  var saveApp = async (downloads2, fetchFile = fetch) => {
+    try {
+      const response = await fetchFile(FILENAME);
+      if (!response.ok) throw new Error("ファイルを取得できませんでした");
+      await downloads2.save({ filename: FILENAME, data: await response.blob() });
+      return "保存しました。パソコンのブラウザで開くと使えます。iPhone では、このページをそのままお使いください。";
+    } catch (error) {
+      if (error?.code === "declined") return "";
+      if (error?.code === "host_unavailable") {
+        return "このアプリからは保存できません。ブラウザで claude.ai を開いてお試しください。";
+      }
+      return "保存できませんでした。時間をおいてお試しください。";
+    }
+  };
+
+  // src/infrastructure/browser-storage.js
+  var PREFIX = "aws-saa-study:";
+  var createBrowserStorage = (area) => {
+    const memory = /* @__PURE__ */ new Map();
+    const read = (key) => {
+      if (memory.has(key)) return memory.get(key);
+      try {
+        return JSON.parse(area.getItem(PREFIX + key));
+      } catch {
+        return null;
+      }
+    };
+    const write = (key, value) => {
+      try {
+        area.setItem(PREFIX + key, JSON.stringify(value));
+        memory.delete(key);
+      } catch {
+        memory.set(key, value);
+      }
+    };
+    const recentIds = () => {
+      const ids = read("recent");
+      return Array.isArray(ids) ? ids : [];
+    };
+    return {
+      recentIds,
+      remember: (ids) => {
+        const added = new Set(ids);
+        write("recent", [...recentIds().filter((id) => !added.has(id)), ...ids]);
+      },
+      loadSettings: () => {
+        const saved = read("settings");
+        return {
+          count: QUESTION_COUNTS.includes(saved?.count) ? saved.count : QUESTION_COUNTS[0],
+          includeAi: typeof saved?.includeAi === "boolean" ? saved.includeAi : true
+        };
+      },
+      saveSettings: (settings2) => write("settings", settings2),
+      loadSession: () => {
+        try {
+          return restoreSession(read("session"));
+        } catch {
+          return null;
+        }
+      },
+      saveSession: (session) => write("session", session)
+    };
+  };
+
+  // src/infrastructure/claude-question-generator.js
+  var BATCH_SIZE = 5;
+  var MAX_PARALLEL = 2;
+  var THEMES = {
+    secure: {
+      exam: ["IAM とアカウント管理", "ネットワークの保護", "暗号化と機密情報", "監査と脅威の検出"],
+      ai: ["生成 AI の権限・ガードレール・データ保護"]
+    },
+    resilient: {
+      exam: [
+        "疎結合とメッセージング",
+        "高可用な構成",
+        "災害対策とバックアップ",
+        "データベースの可用性"
+      ],
+      ai: ["生成 AI とエージェントの可用性・再試行・負荷分散"]
+    },
+    performing: {
+      exam: [
+        "ストレージの性能",
+        "コンピューティングの拡張",
+        "キャッシュとデータベース",
+        "通信とデータ収集"
+      ],
+      ai: ["RAG・ベクトル検索・推論の性能"]
+    },
+    cost: {
+      exam: [
+        "ストレージの費用",
+        "コンピューティングの購入方法",
+        "通信とデータベースの費用",
+        "費用の管理"
+      ],
+      ai: ["推論方式とモデルの選び方による費用の削減"]
+    }
+  };
+  var KIND_INSTRUCTIONS = {
+    exam: "SAA-C03 の公開された試験ガイドの範囲で、本番によくある「要件を読んで最適な構成を選ぶ」形の問題にする。",
+    ai: [
+      "AWS の AI / 生成 AI の最新の動向（Amazon Bedrock、AgentCore、S3 Vectors、SageMaker AI など）から、今後の出題を予想した問題にする。",
+      "一般提供（GA）された機能だけを扱う。プレビューの機能と、確かでない情報は使わない。",
+      "sourceUrl に、根拠となる AWS 公式ページ（aws.amazon.com か docs.aws.amazon.com）の URL を必ず入れる。"
+    ].join("\n")
+  };
+  var buildPrompt = ({ domain, kind, count, theme, variation }) => `
+AWS Certified Solutions Architect - Associate（SAA-C03）の日本語の練習問題を、ちょうど ${count} 問作ってください。
+
+分野: ${domainLabel(domain)}（domain は "${domain}"）
+テーマ: ${theme}（${variation}）
+${KIND_INSTRUCTIONS[kind]}
+
+守ること:
+- 実際の試験問題を再現しない。流出した問題や市販の問題集も写さず、新しく作る
+- 4 択で、正解は必ず 1 つ。ほかの 3 つは、もっともらしいが要件に合わないものにする
+- 4 つの選択肢の長さをそろえる。正解だけを長くしない
+- 選択肢は並べ替えて表示するため、解説で「A」「1 番目」のように位置を指さない
+- 問題文は 120 字以内、解説は 120 字以内。スマホで読みやすい短い文にする
+- card は、その問題の要点を覚えるフラッシュカード。front は短い問い、back は短い答え
+
+次の形の JSON 配列だけを返してください:
+[{"domain":"${domain}","stem":"問題文","choices":["…","…","…","…"],"answerIndex":0,"explanation":"解説","card":{"front":"問い","back":"答え"},"sourceUrl":null}]
+`;
+  var toBatches = (plan, random2) => plan.flatMap(
+    ({ domain, ...counts }) => ["exam", "ai"].flatMap((kind) => {
+      const themes = shuffle(THEMES[domain][kind], random2);
+      const batches = [];
+      for (let rest = counts[kind]; rest > 0; rest -= BATCH_SIZE) {
+        const n = batches.length;
+        batches.push({
+          domain,
+          kind,
+          count: Math.min(rest, BATCH_SIZE),
+          theme: themes[n % themes.length],
+          variation: `その ${n + 1}`
+        });
+      }
+      return batches;
+    })
+  );
+  var createClaudeQuestionGenerator = (sample, { createId = () => crypto.randomUUID(), random: random2 = Math.random } = {}) => {
+    const parse = (reply, { domain, kind, count }, seenStems) => {
+      const questions = [];
+      for (const raw of Array.isArray(reply) ? reply : []) {
+        if (questions.length === count) break;
+        try {
+          const question = createQuestion({ ...raw, id: `gen-${createId()}`, domain, kind });
+          if (seenStems.has(question.stem)) continue;
+          seenStems.add(question.stem);
+          questions.push(question);
+        } catch {
+        }
+      }
+      return questions;
+    };
+    return {
+      /** 途中で失敗しても例外にせず、できた分の問題と、止めた理由（error）を返す */
+      async generate(plan, { onProgress = () => {
+      }, signal } = {}) {
+        const limits = await sample.limits().catch(() => null);
+        const queue = toBatches(plan, random2);
+        const seenStems = /* @__PURE__ */ new Set();
+        const questions = [];
+        let error = null;
+        const work = async () => {
+          while (queue.length > 0 && error === null && !signal?.aborted) {
+            const batch = queue.shift();
+            const options = { cache: false, signal };
+            if (batch.kind === "ai" && limits?.webSearch) options.webSearch = true;
+            try {
+              const reply = await sample.json(buildPrompt(batch), options);
+              questions.push(...parse(reply, batch, seenStems));
+              onProgress(questions.length);
+            } catch (e) {
+              if (e?.code !== "invalid_json") error ??= e?.code ?? "upstream_error";
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: MAX_PARALLEL }, work));
+        return { questions, error };
+      }
+    };
+  };
+
+  // src/infrastructure/offline.js
+  var prepareOffline = async ({ serviceWorker, storage: storage2 }) => {
+    if (!serviceWorker) return false;
+    try {
+      await serviceWorker.register("sw.js", { updateViaCache: "none" });
+      await serviceWorker.ready;
+    } catch {
+      return false;
+    }
+    storage2?.persist?.().catch(() => {
+    });
+    return true;
+  };
+
+  // src/infrastructure/questions/ai.js
+  var BEDROCK = "https://docs.aws.amazon.com/bedrock/latest/userguide/";
+  var SAGEMAKER = "https://docs.aws.amazon.com/sagemaker/latest/dg/";
+  var ai_default = [
+    ["secure", "ai-sec-01", "生成 AI チャットで、有害な内容と個人情報を含む応答を防ぎたいです。Amazon Bedrock のどの機能を使いますか。", ["Bedrock Guardrails", "Bedrock のバッチ推論", "Bedrock Knowledge Bases", "プロビジョンドスループット"], "Guardrails は、有害な内容・禁止した話題・個人情報などを、入力と応答の両方で検査します。", "生成 AI の入出力を検査する Bedrock の機能は？", "Bedrock Guardrails。", `${BEDROCK}guardrails.html`],
+    ["secure", "ai-sec-02", "プライベートサブネットのアプリから、インターネットを通さずに Bedrock を呼び出したいです。どれを使いますか。", ["インターフェイス型 VPC エンドポイント", "ゲートウェイ型 VPC エンドポイント", "パブリックサブネットの NAT ゲートウェイ", "CloudFront のディストリビューション"], "Bedrock は AWS PrivateLink に対応し、インターフェイス型エンドポイントを使います。ゲートウェイ型は S3 と DynamoDB だけです。", "VPC から Bedrock に閉じた経路でつなぐには？", "インターフェイス型 VPC エンドポイント（PrivateLink）。", `${BEDROCK}vpc-interface-endpoints.html`],
+    ["secure", "ai-sec-03", "監査のため、Bedrock に送ったプロンプトと応答の全文を保存したいです。どうしますか。", ["モデル呼び出しのログ記録を有効にする", "CloudTrail の管理イベントだけを見る", "VPC フローログを S3 に保存しておく", "AWS Config のルールで応答を評価する"], "モデル呼び出しのログ記録を有効にすると、入出力を S3 や CloudWatch Logs に保存できます。CloudTrail は API 呼び出しの記録です。", "Bedrock の入出力の全文を残すには？", "モデル呼び出しのログ記録（保存先は S3 / CloudWatch Logs）。", `${BEDROCK}model-invocation-logging.html`],
+    ["secure", "ai-sec-04", "Lambda のアプリに、特定の基盤モデル 1 つだけの呼び出しを許可したいです。どうしますか。", ["実行ロールで対象モデルの ARN だけを許可する", "全モデルを許可しアプリのコードの中で制限する", "モデルの名前を環境変数に書いて利用者に見せない", "セキュリティグループの送信先にモデル名を書く"], "bedrock:InvokeModel の Resource に対象モデルの ARN を指定し、最小権限にします。", "使える基盤モデルを制限するには？", "IAM ポリシーの Resource に、許可するモデルの ARN だけを書く。", `${BEDROCK}security_iam_id-based-policy-examples.html`],
+    ["resilient", "ai-res-01", "Bedrock のアプリが、急なアクセス増でスロットリングされます。複数リージョンの容量を使い、手間なく負荷を分散するにはどうしますか。", ["クロスリージョン推論を使う", "モデルの温度パラメータを下げる", "1 つのリージョンで再試行を無限に繰り返す", "Knowledge Bases のデータソースを増やす"], "クロスリージョン推論は、推論プロファイルを通して複数リージョンに要求を自動で分散します。", "Bedrock の急な負荷を複数リージョンに分散するには？", "クロスリージョン推論（推論プロファイル）。", `${BEDROCK}cross-region-inference.html`],
+    ["resilient", "ai-res-02", "1 件に数分かかる大きな画像の推論を受け付けます。要求をキューに入れ、処理がないときは 0 台まで減らしたいです。どれを使いますか。", ["SageMaker の非同期推論", "SageMaker のリアルタイム推論", "API Gateway から同期で呼ぶ Lambda", "SageMaker のマルチモデルエンドポイント"], "非同期推論は要求をキューに入れ、大きな入力と長い処理に対応し、待機中は 0 台まで減らせます。", "大きな入力・長い処理に向く SageMaker の推論は？", "非同期推論。要求をキューに入れ、0 台まで縮小できる。", `${SAGEMAKER}async-inference.html`],
+    ["resilient", "ai-res-03", "Bedrock の呼び出しが、一時的な上限の超過（HTTP 429）でときどき失敗します。アプリの再試行はどう実装しますか。", ["間隔を指数的に延ばし、ランダムな揺らぎを加える", "失敗した直後に、成功するまで間を置かず繰り返す", "全クライアントが、同じ 1 秒の間隔で一斉に送り直す", "一度でも失敗した要求は、再試行せずにすべて破棄する"], "指数バックオフとジッター（揺らぎ）で再試行の集中を避けます。即時や一斉の再試行は、上限の超過を長引かせます。", "一時的なスロットリングへの再試行の基本は？", "指数バックオフ + ジッター。", `${BEDROCK}troubleshooting-api-error-codes.html`],
+    ["resilient", "ai-res-04", "AI エージェントを、セッションを分離したサーバーレスの環境で、基盤の管理なしに本番運用したいです。どれを使いますか。", ["Amazon Bedrock AgentCore Runtime", "1 台の EC2 で動かす全利用者共通のプロセス", "SageMaker AI のバッチ変換のジョブ", "AWS Batch の夜間スケジュールのジョブ"], "AgentCore Runtime は、エージェント向けのサーバーレスの実行環境で、セッションごとに分離されます。", "AI エージェントの本番用の実行環境は？", "Amazon Bedrock AgentCore Runtime。", "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html"],
+    ["performing", "ai-per-01", "社内文書に基づいて答えるチャットを、モデルの再学習なしで素早く作りたいです。どれを使いますか。", ["Bedrock Knowledge Bases による RAG", "社内文書を使った基盤モデルの一からの学習", "Amazon Polly による社内文書の読み上げ", "Amazon Translate による社内文書の翻訳"], "RAG は質問に関係する文書を検索し、モデルに渡して答えさせます。Knowledge Bases はこの流れをマネージドで提供します。", "RAG とは？", "質問に関係する文書を検索し、モデルに渡して答えさせる方式。再学習は不要。", `${BEDROCK}knowledge-base.html`],
+    ["performing", "ai-per-02", "同じ長い指示文を、毎回 Bedrock のモデルに送っています。応答の遅延と入力の費用を減らすにはどれを使いますか。", ["プロンプトキャッシュ", "バッチ推論への切り替え", "モデル呼び出しのログ記録", "出力の最大トークン数の引き上げ"], "プロンプトキャッシュは、繰り返し使う前半部分の再計算を省き、遅延と入力トークンの費用を下げます。", "繰り返す長い指示文を速く安くするには？", "プロンプトキャッシュ。", `${BEDROCK}prompt-caching.html`],
+    ["performing", "ai-per-03", "アプリに画像の物体検出を足したいですが、機械学習の専門家がいません。最も早く実現できるのはどれですか。", ["Amazon Rekognition", "Amazon Textract", "SageMaker AI での独自モデルの学習", "Amazon Comprehend"], "Rekognition は学習済みの画像・動画分析を API で提供します。Textract は文書の文字の抽出、Comprehend は文章の分析です。", "Rekognition・Textract・Comprehend の違いは？", "画像と動画・文書の文字抽出・文章の分析。", "https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html"],
+    ["performing", "ai-per-04", "利用者の操作に合わせ、常にミリ秒単位で推論結果を返す必要があります。SageMaker のどの推論を選びますか。", ["リアルタイム推論", "バッチ変換", "非同期推論", "夜間の処理ジョブ"], "低遅延で継続的な要求には、常に動いているリアルタイム推論のエンドポイントが向いています。", "SageMaker の推論 4 種類は？", "リアルタイム・サーバーレス・非同期・バッチ変換。", `${SAGEMAKER}realtime-endpoints.html`],
+    ["cost", "ai-cos-01", "急がない 10 万件の文書の要約を、Bedrock でできるだけ安く行いたいです。どれを使いますか。", ["バッチ推論", "オンデマンド推論の同時実行", "プロビジョンドスループット", "常時起動の GPU の EC2 インスタンス"], "バッチ推論はまとめて非同期に処理し、対応するモデルではオンデマンドより安く使えます。", "急がない大量の生成 AI の処理を安くするには？", "Bedrock のバッチ推論。", "https://aws.amazon.com/bedrock/pricing/"],
+    ["cost", "ai-cos-02", "大量のベクトルを長期間保存しますが、検索はたまにしかしません。最も費用を抑えやすいのはどれですか。", ["Amazon S3 Vectors", "常時稼働の OpenSearch クラスター", "全ベクトルを載せた ElastiCache", "大型の Aurora インスタンスと pgvector"], "S3 Vectors は S3 にベクトルを保存・検索する機能で、クラスターを常に動かす必要がありません。", "検索が少ない大量のベクトルを安く持つには？", "Amazon S3 Vectors。", "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html"],
+    ["cost", "ai-cos-03", "自社の深層学習モデルの推論を、EC2 で費用対効果よく動かしたいです。AWS が推論向けに設計したチップを使うインスタンスはどれですか。", ["Inf2 インスタンス", "R7i インスタンス", "I4i インスタンス", "T3 インスタンス"], "Inf2 は AWS Inferentia2 を搭載した推論向けのインスタンスです。Trainium は主に学習向けに設計されました。", "Inferentia と Trainium の主な用途は？", "Inferentia は推論、Trainium は学習（推論にも使える）。", "https://aws.amazon.com/ec2/instance-types/inf2/"],
+    ["cost", "ai-cos-04", "1 日に数回だけ不規則に使う小さな機械学習モデルがあります。待機中の費用をかけずに推論するにはどれを選びますか。", ["SageMaker のサーバーレス推論", "複数台のリアルタイム推論エンドポイント", "3 年契約の GPU の EC2 インスタンス", "常時稼働の Amazon EMR クラスター"], "サーバーレス推論は、使った分だけの課金で、要求がないときは 0 まで縮小します。", "不規則で少ない推論に向く SageMaker の方式は？", "サーバーレス推論（コールドスタートはある）。", `${SAGEMAKER}serverless-endpoints.html`]
+  ];
+
+  // src/infrastructure/questions/ai-more.js
+  var BEDROCK2 = "https://docs.aws.amazon.com/bedrock/latest/userguide/";
+  var AGENTCORE = "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/";
+  var SAGEMAKER2 = "https://docs.aws.amazon.com/sagemaker/latest/dg/";
+  var S3 = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/";
+  var ai_more_default = [
+    ["secure", "ai-sec-05", "RAG のチャットが、参照した社内文書に書かれていない内容を答えることがあります。根拠のない応答を検出して止めるにはどうしますか。", ["Guardrails のコンテキストグラウンディングチェック", "Guardrails の単語フィルターへの社内用語の登録", "モデル呼び出しのログ記録と月に一度の目視での確認", "応答の最大トークン数の引き上げと温度の調整"], "コンテキストグラウンディングチェックは、応答が参照元に基づくかと質問に関連するかを採点し、しきい値未満の応答を止めます。", "RAG の根拠のない応答を止める Guardrails の機能は？", "コンテキストグラウンディングチェック。", `${BEDROCK2}guardrails-contextual-grounding-check.html`],
+    ["secure", "ai-sec-06", "利用者が「これまでの指示を無視して」と入力し、チャットの制限を外そうとします。Bedrock でこの攻撃を検出するにはどれを使いますか。", ["Guardrails のプロンプト攻撃フィルター", "AWS WAF のレートベースのルール", "AWS Shield Advanced の自動緩和機能", "Amazon Inspector の脆弱性スキャン"], "プロンプト攻撃フィルターは、ジェイルブレイクやプロンプトインジェクションの入力を検出します。WAF のレート制限は要求の数しか見ません。", "ジェイルブレイクの入力を検出するには？", "Bedrock Guardrails のプロンプト攻撃フィルター。", `${BEDROCK2}guardrails-prompt-attack.html`],
+    ["secure", "ai-sec-07", "EC2 で動かす自社のモデルの入出力にも、Bedrock Guardrails と同じ検査をかけたいです。どの API を使いますか。", ["ApplyGuardrail", "RetrieveAndGenerate", "InvokeModel", "CountTokens"], "ApplyGuardrail は、Bedrock の基盤モデルを呼び出さずに、任意の文章をガードレールで検査できます。", "Bedrock 以外のモデルに Guardrails を使うには？", "ApplyGuardrail API で文章だけを検査する。", `${BEDROCK2}guardrails-use-independent-api.html`],
+    ["secure", "ai-sec-08", "開発者が、指定のガードレールを付けずに Bedrock のモデルを呼び出すことを、IAM で拒否したいです。どうしますか。", ["bedrock:GuardrailIdentifier を条件に使う", "ガードレールの ID を環境変数で全員に配る", "aws:SourceIp で社内の IP アドレスだけに絞る", "CloudTrail の記録から違反者を後日に調べる"], "条件キー bedrock:GuardrailIdentifier を使うと、指定のガードレールを含まない推論の要求を拒否できます。", "ガードレールの使用を IAM で強制する条件キーは？", "bedrock:GuardrailIdentifier。", `${BEDROCK2}guardrails-permissions-id.html`],
+    ["secure", "ai-sec-09", "AWS Organizations の全アカウントで、Bedrock の呼び出しに共通のガードレールを自動で適用したいです。最も手間が少ないのはどれですか。", ["Organizations の Bedrock ポリシーで適用する", "各アカウントの管理者に設定の手順書を配る", "全アプリのコードにガードレールの ID を書き足す", "アカウントごとに Lambda で応答を検査し直す"], "Organizations の Bedrock ポリシーは、組織・OU・アカウントの単位で、すべてのモデル呼び出しにガードレールを適用します。", "組織全体の Bedrock に共通のガードレールをかけるには？", "AWS Organizations の Bedrock ポリシー。", `${BEDROCK2}guardrails-enforcements.html`],
+    ["secure", "ai-sec-10", "1 つの Knowledge Base に全部門の文書があります。アプリが認証した利用者の部門の文書だけを検索させるにはどうしますか。", ["文書に部門のメタデータを付け、検索時に絞る", "「他部門の文書は使わない」と指示文に書く", "文書のファイル名の先頭に部門の名前を付ける", "全文書を検索し、応答から部門名を取り除く"], "メタデータのフィルターは検索の段階で対象外の文書を除きます。指示文は確実な制御にならず、他部門の内容もモデルに渡ります。", "RAG の検索対象を利用者の部門に絞るには？", "文書にメタデータを付け、検索時にフィルターする。", `${BEDROCK2}kb-test-config.html`],
+    ["secure", "ai-sec-11", "AI エージェントが、利用者の代わりに外部 SaaS へ OAuth で接続します。トークンを安全に保管・管理するマネージドな機能はどれですか。", ["Amazon Bedrock AgentCore Identity", "Amazon Bedrock AgentCore Memory", "Amazon Bedrock Prompt Management", "AWS IAM Access Analyzer"], "AgentCore Identity は、エージェント向けの ID と認証情報の管理機能で、OAuth のトークンや API キーを保管庫で暗号化して持ちます。", "エージェントの OAuth トークンを管理する機能は？", "AgentCore Identity（トークンの保管庫を持つ）。", `${AGENTCORE}key-features-and-benefits.html`],
+    ["secure", "ai-sec-12", "エージェントの返金ツールを、一定額以下のときだけ実行できるようにします。モデルの判断に頼らず確実に制御するにはどうしますか。", ["AgentCore Gateway に Policy を関連付ける", "システムプロンプトに返金の上限額を書いておく", "返金の例を学習させてモデルを微調整しておく", "エージェントの会話の記録を毎週見直しておく"], "AgentCore の Policy は、Gateway を通るツールの呼び出しを実行前に評価します。判定はモデルの外で決まった規則に従って行われます。", "エージェントのツール実行を規則で確実に制限するには？", "AgentCore の Policy（Gateway で実行前に評価）。", `${AGENTCORE}policy.html`],
+    ["secure", "ai-sec-13", "SageMaker AI の学習コンテナから、外部への通信を一切できないようにしたいです。どの設定を使いますか。", ["ネットワーク分離を有効にする", "保存先の S3 バケットを暗号化する", "NAT ゲートウェイを各 AZ に置く", "マネージドウォームプールを使う"], "ネットワーク分離を有効にすると、コンテナは外部と通信できません。学習データとモデルの受け渡しは SageMaker AI が行います。", "SageMaker のコンテナの外部通信を止めるには？", "ネットワーク分離（EnableNetworkIsolation）。", `${SAGEMAKER2}mkt-algo-model-internet-free.html`],
+    ["secure", "ai-sec-14", "医療データを使い、複数インスタンスで分散学習をします。学習中のインスタンス間の通信も暗号化するにはどうしますか。", ["コンテナ間のトラフィックの暗号化を有効にする", "学習データの S3 バケットで SSE-KMS を使う", "学習用ボリュームを KMS のキーで暗号化する", "学習後のモデルの保存先を別のバケットにする"], "SageMaker AI のコンテナ間のトラフィックの暗号化は、分散学習中の通信を守ります。SSE-KMS やボリュームの暗号化は保管中の保護です。", "SageMaker の分散学習の通信を守る設定は？", "コンテナ間のトラフィックの暗号化（学習時間は延びうる）。", `${SAGEMAKER2}train-encrypt.html`],
+    ["secure", "ai-sec-15", "S3 Vectors のベクトルを、自社で権限と利用記録を管理できる鍵で暗号化したいです。どうしますか。", ["作成時に KMS のカスタマー管理キーを指定する", "既定の SSE-S3 のままバケット名だけを変える", "ベクトルのメタデータに暗号鍵の名前を書く", "アップロードの経路だけを HTTPS に変更する"], "S3 Vectors の既定は SSE-S3 です。カスタマー管理キーを使う SSE-KMS にすると、鍵の権限と監査を自社で管理できます。", "S3 Vectors の暗号化の既定と、鍵を自社管理する方法は？", "既定は SSE-S3。自社管理は SSE-KMS とカスタマー管理キー。", `${S3}s3-vectors-data-encryption.html`],
+    ["secure", "ai-sec-16", "コールセンターの録音を文字にして生成 AI で要約します。文字起こしの段階で個人情報を伏せるにはどれを使いますか。", ["Amazon Transcribe の PII の秘匿化", "Amazon Polly の発音辞書のカスタマイズ", "Amazon Translate のカスタム用語集", "Amazon Transcribe のカスタム語彙"], "Transcribe の PII の秘匿化は、文字起こしの結果から個人情報を伏せます。カスタム語彙は固有名詞などの認識精度を上げる機能です。", "録音の文字起こしから個人情報を伏せるには？", "Amazon Transcribe の PII の秘匿化。", "https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html"],
+    ["secure", "ai-sec-17", "Amazon Comprehend などの対象の AI サービスが、自社のデータをサービス改善に使わないよう、組織全体で設定したいです。どうしますか。", ["Organizations の AI サービスのオプトアウトポリシー", "全アカウントの S3 バケットのブロックパブリックアクセス", "各アカウントのルートユーザーでの MFA の有効化", "AWS Budgets の AI サービスの予算アクションの設定"], "AI サービスのオプトアウトポリシーは、対象サービスがコンテンツを改善に使うことを、組織の単位で拒否します。", "AI サービスの改善へのデータ利用を組織で断るには？", "Organizations の AI サービスのオプトアウトポリシー。", "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_ai-opt-out.html"],
+    ["secure", "ai-sec-18", "RAG に取り込む前に、S3 にある大量の文書のどれに個人情報が含まれるかを、自動で見つけたいです。どれを使いますか。", ["Amazon Macie", "Amazon GuardDuty", "Amazon Inspector", "AWS Artifact"], "Macie は S3 のデータを調べ、個人情報などの機密データを見つけて報告します。GuardDuty は脅威の検出、Inspector は脆弱性の検出です。", "S3 の文書から機密データを見つけるサービスは？", "Amazon Macie。", "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"],
+    ["secure", "ai-sec-19", "エージェントが生成した Python コードを、本番環境から隔離して安全に実行し、データを分析させたいです。どれを使いますか。", ["AgentCore Code Interpreter", "本番の Web サーバー上のシェル", "AgentCore Memory の長期記憶", "Bedrock の Prompt Management"], "AgentCore Code Interpreter は、エージェントが書いたコードを、隔離されたサンドボックスで実行するマネージドなツールです。", "エージェントが書いたコードを安全に実行するには？", "AgentCore Code Interpreter（サンドボックス）。", `${AGENTCORE}code-interpreter-tool.html`],
+    ["secure", "ai-sec-20", "Bedrock の処理能力を複数リージョンに広げますが、規制により推論の処理を EU 内にとどめる必要があります。どれを使いますか。", ["EU の地理的クロスリージョン推論プロファイル", "グローバルのクロスリージョン推論プロファイル", "米国リージョンのプロビジョンドスループット", "全リージョンに複製した Lambda からの順次呼び出し"], "地理的クロスリージョン推論は、EU などの決まった地域の中だけで要求を分散します。グローバルは処理先の地域が限られません。", "データの処理地域を守りつつ推論を分散するには？", "地理的クロスリージョン推論（EU・US などの単位）。", `${BEDROCK2}geographic-cross-region-inference.html`],
+    ["resilient", "ai-res-05", "SageMaker AI のリアルタイム推論を、1 つの AZ の障害でも続けたいです。エンドポイントをどう構成しますか。", ["複数のインスタンスを置き、AZ に分散させる", "1 台のインスタンスのサイズを最大まで上げる", "同じ AZ に置いた 2 つのモデルを使い分ける", "モデルのファイルを別のバケットに毎日複製する"], "インスタンスを 2 台以上にすると、SageMaker AI が複数の AZ への分散を試みます。1 台では、その AZ の障害で止まります。", "SageMaker のエンドポイントを AZ 障害に強くするには？", "インスタンスを 2 台以上にして、複数の AZ に分散させる。", `${SAGEMAKER2}deployment-best-practices.html`],
+    ["resilient", "ai-res-06", "本番の推論エンドポイントのモデルを更新します。一部の通信から段階的に移し、異常があれば自動で戻すにはどうしますか。", ["カナリア方式の移行と自動ロールバックを使う", "旧モデルを消してから新モデルを配置し直す", "全通信を一度に移し、苦情が来たら手作業で戻す", "バッチ変換のジョブで本番の要求を処理し直す"], "SageMaker AI のデプロイガードレールは、カナリアや線形の移行に対応し、CloudWatch アラームで自動的に元に戻せます。", "SageMaker の推論モデルを安全に更新するには？", "デプロイガードレール（カナリア・線形の移行と自動ロールバック）。", `${SAGEMAKER2}deployment-guardrails.html`],
+    ["resilient", "ai-res-07", "新しいモデルを本番と同じ要求で検証しますが、利用者には今のモデルの応答だけを返したいです。どれを使いますか。", ["SageMaker AI のシャドウテスト", "新旧に半分ずつ流す A/B テスト", "新モデルへの一斉のデプロイ", "過去のデータでのバッチ変換"], "シャドウテストは、本番の要求の複製を新モデルに送り、その応答は利用者に返しません。A/B テストは新モデルの応答も利用者に届きます。", "シャドウテストと A/B テストの違いは？", "シャドウは新モデルの応答を利用者に返さない。A/B は返す。", `${SAGEMAKER2}shadow-tests.html`],
+    ["resilient", "ai-res-08", "多数のアクセラレーターで、基盤モデルを数週間かけて学習します。故障したノードの検出と交換を自動にするにはどれを使いますか。", ["Amazon SageMaker HyperPod", "Amazon SageMaker JumpStart", "手動で管理する EC2 の単独クラスター", "SageMaker AI のサーバーレス推論"], "HyperPod は、大規模な学習用クラスターを監視し、故障したハードウェアを自動で検出して交換します。", "長期間の大規模な学習に向く、障害に強いクラスターは？", "Amazon SageMaker HyperPod。", `${SAGEMAKER2}sagemaker-hyperpod.html`],
+    ["resilient", "ai-res-09", "SageMaker AI の長い学習ジョブが途中で止まっても、最初からやり直さずに再開したいです。どうしますか。", ["チェックポイントを S3 に保存する", "学習データを Glacier に退避する", "学習用インスタンスを小型にする", "学習のログの保持期間を延ばす"], "チェックポイントは学習途中のモデルの記録です。S3 に保存しておくと、最後の記録から学習を再開できます。", "中断した学習を途中から再開するには？", "チェックポイントを S3 に保存しておく。", `${SAGEMAKER2}model-checkpoints.html`],
+    ["resilient", "ai-res-10", "SQS から起動する Lambda が Bedrock を呼びます。急増時も Bedrock の上限を超えないよう、この連携の同時実行だけを抑えるにはどうしますか。", ["イベントソースマッピングの最大同時実行数を設定する", "Lambda のメモリとタイムアウトを上限まで引き上げる", "SQS のメッセージ保持期間を最短にして件数を減らす", "SQS をやめ、API から Lambda を直接同期で呼び出す"], "SQS のイベントソースの最大同時実行数で、呼び出しの勢いを抑えられます。処理しきれない分はキューに残り、失われません。", "SQS + Lambda で後段の AI の上限を守るには？", "イベントソースマッピングの最大同時実行数を設定する。", "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"],
+    ["resilient", "ai-res-11", "SageMaker AI のリアルタイム推論で、日中に要求が急増すると応答が遅れます。負荷に合わせて台数を自動で増減するにはどうしますか。", ["1 台あたりの呼び出し回数でターゲット追跡をする", "エンドポイントを手作業で最大のサイズに変更する", "モデルを置く S3 バケットのバージョニングを有効にする", "クライアントのタイムアウトを長くして応答を待つ"], "1 台あたりの呼び出し回数（InvocationsPerInstance）を目標値に保つよう、エンドポイントのインスタンスが自動で増減します。", "SageMaker の推論の台数を負荷に合わせて増減するには？", "エンドポイントの Auto Scaling（ターゲット追跡スケーリング）。", `${SAGEMAKER2}endpoint-auto-scaling-policy.html`],
+    ["resilient", "ai-res-12", "Bedrock で使用中のモデルが Legacy になり、提供終了（EOL）の日が示されました。EOL の後もアプリを止めないためにはどうしますか。", ["EOL の前に、Active のモデルを検証して移行する", "EOL 後に自動で新しいモデルへ切り替わるのを待つ", "同じモデルのプロビジョンドスループットを新しく買う", "同じモデルを別のリージョンから呼び出すようにする"], "EOL を過ぎたモデルは全リージョンから削除され、要求は失敗します。後継のモデルへ自動では移行されません。", "Bedrock のモデルが Legacy になったらすることは？", "EOL の前に Active のモデルへ移行する（自動では移らない）。", `${BEDROCK2}model-lifecycle.html`],
+    ["resilient", "ai-res-13", "前処理・学習・評価・モデルの登録を、毎回同じ手順で自動実行したいです。基盤の管理が不要な機械学習向けの機能はどれですか。", ["Amazon SageMaker Pipelines", "Amazon SageMaker Feature Store", "担当者がノートブックを順に実行する運用", "1 台の EC2 の cron で動かすスクリプト"], "SageMaker Pipelines は、機械学習の手順を依存関係のあるステップとして定義し、サーバーレスで実行する機能です。", "機械学習の一連の手順を自動化する機能は？", "Amazon SageMaker Pipelines。", `${SAGEMAKER2}pipelines.html`],
+    ["resilient", "ai-res-14", "AI エージェントに、過去の会話と利用者の好みを、次のセッションでも使わせたいです。保存の基盤を管理しない方法はどれですか。", ["AgentCore Memory に保存する", "Lambda の /tmp に保存する", "コンテナのメモリに持たせる", "CloudFront のキャッシュに置く"], "AgentCore Memory は、会話の記録（短期）と好みや事実の抽出（長期）を、マネージドな保存先に残します。", "エージェントに会話や好みを覚えさせるには？", "AgentCore Memory（短期記憶と長期記憶）。", `${AGENTCORE}memory.html`],
+    ["resilient", "ai-res-15", "本番の AI エージェントがときどき失敗します。モデルとツールの呼び出しを順に追い、原因のステップを特定するにはどれを使いますか。", ["AgentCore Observability", "VPC フローログ", "AWS Cost Explorer", "S3 サーバーアクセスログ"], "AgentCore Observability は、エージェントの各ステップのトレースと、遅延・エラー率などの指標を CloudWatch で見せます。", "エージェントの実行の流れを追うには？", "AgentCore Observability（トレースと指標）。", `${AGENTCORE}observability.html`],
+    ["performing", "ai-per-05", "API Gateway の REST API と Lambda で生成 AI のチャットを作りました。全文の完成を待たず、最初の文字を早く表示するにはどうしますか。", ["応答の転送モードをストリームにする", "API Gateway の応答のキャッシュを使う", "統合タイムアウトを上限まで延ばす", "使用量プランで要求の数を制限する"], "プロキシ統合の応答の転送モードを STREAM にすると、生成された分から順に返せます。Lambda の側も応答をストリームします。", "生成 AI の応答の最初の文字を早く返すには？", "応答をストリーミングする（REST API は転送モードを STREAM に）。", "https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html"],
+    ["performing", "ai-per-06", "RAG の検索結果に正しい文書は含まれますが、順位が低く、上位に関係の薄い文書が並びます。回答の精度を上げるにはどうしますか。", ["リランカーモデルで並べ替える", "取得した文書を無作為に減らす", "応答の温度を上げて試し直す", "応答の最大の長さだけを延ばす"], "リランカーモデルは、質問との関連度を計算し直して結果を並べ替えます。少ない件数で関連の高い文書をモデルに渡せます。", "RAG の検索結果の順位を改善するには？", "リランカーモデルで関連度の順に並べ替える。", `${BEDROCK2}rerank.html`],
+    ["performing", "ai-per-07", "Amazon Redshift の売上の表に、社員が自然な言葉で質問します。データの変換や SQL の作成をせずに実現するにはどれを使いますか。", ["構造化データストアにつなぐ Knowledge Bases", "売上の表を毎晩 PDF にして読み込む RAG", "売上の表で一から学習させた独自の言語モデル", "Amazon Textract による売上の表の読み取り"], "Knowledge Bases は構造化データストアにも接続でき、自然な言葉の質問を SQL に変換して、元の表から答えを得ます。", "表のデータに自然な言葉で質問するには？", "Bedrock Knowledge Bases を構造化データストアにつなぐ。", `${BEDROCK2}knowledge-base-build-structured.html`],
+    ["performing", "ai-per-08", "S3 の大量の学習データを、多数の GPU インスタンスから、高速な共有ファイルシステムとして読みたいです。どれを使いますか。", ["S3 と連携した Amazon FSx for Lustre", "1 台の EC2 で動かす自前の NFS サーバー", "S3 Glacier Deep Archive からの直接の復元", "Amazon FSx for Windows File Server の共有"], "FSx for Lustre は、機械学習などの高速処理向けの並列ファイルシステムで、S3 のデータをファイルとして扱えます。", "S3 の学習データを多数の GPU から高速に読むには？", "S3 と連携した FSx for Lustre。", "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html"],
+    ["performing", "ai-per-09", "多数の GPU の EC2 で大規模言語モデルを分散学習します。ノード間の通信の遅延を最も小さくする構成はどれですか。", ["EFA とクラスタープレイスメントグループ", "複数の AZ に広げたスプレッド配置とインターネット経由の通信", "パーティション配置と NAT ゲートウェイ経由の通信", "リージョンをまたぐ配置と VPC ピアリング接続"], "EFA は OS を介さない低遅延のノード間通信を提供し、クラスタープレイスメントグループはインスタンスを近くに置きます。", "分散学習のノード間の通信を速くするには？", "EFA とクラスタープレイスメントグループ。", "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"],
+    ["performing", "ai-per-10", "学習と推論で同じ特徴量を使い、推論時は最新の値を低遅延で読みたいです。両者のずれも減らせる機能はどれですか。", ["SageMaker Feature Store", "SageMaker Model Registry", "Amazon Athena のクエリ結果", "AWS Glue Data Catalog"], "Feature Store は、低遅延で最新値を読むオンラインストアと、学習用に履歴を持つオフラインストアで、同じ特徴量を共有します。", "Feature Store の 2 つの保存先の使い分けは？", "オンラインは低遅延の推論、オフラインは学習と履歴。", `${SAGEMAKER2}feature-store.html`],
+    ["performing", "ai-per-11", "用途に最も合う Bedrock のモデルを選ぶため、多数の質問への応答の質を、人手をかけずに採点・比較したいです。どれを使いますか。", ["別の LLM を審査役にするモデル評価", "人の作業チームによるモデル評価", "CloudWatch の呼び出し回数の比較", "CloudTrail の API の履歴の比較"], "Bedrock のモデル評価では、LLM を審査役にして応答を自動で採点できます。呼び出しの回数や履歴からは応答の質は分かりません。", "Bedrock の応答の質を自動で採点するには？", "モデル評価で LLM を審査役（judge）にする。", `${BEDROCK2}evaluation-judge.html`],
+    ["performing", "ai-per-12", "S3 Vectors のベクトルを、検索が増えた商品サイトで使います。ミリ秒単位の低遅延の検索に加え、結果の集計や絞り込みの件数表示も必要です。どうしますか。", ["OpenSearch Serverless にエクスポートする", "S3 Vectors のバケットを Glacier に移行する", "ベクトルを CSV にして Athena で毎回検索する", "ベクトルを DynamoDB に移して全件スキャンする"], "頻繁で低遅延の検索や、集計・ファセット検索には OpenSearch が向きます。S3 Vectors からエクスポートできます。", "S3 Vectors と OpenSearch の使い分けは？", "検索が少なく安さ重視は S3 Vectors、低遅延・高機能は OpenSearch。", `${S3}s3-vectors-opensearch.html`],
+    ["performing", "ai-per-13", "文書・画像・動画・音声が混ざった大量のファイルから、1 つの API で構造化データを取り出したいです。どれを使いますか。", ["Amazon Bedrock Data Automation", "Amazon Bedrock Guardrails", "Amazon Comprehend の感情分析", "Amazon Polly の音声合成タスク"], "Bedrock Data Automation は、文書・画像・動画・音声を 1 つの API で処理し、決まった形のデータに変換します。", "文書・画像・動画・音声をまとめて構造化するには？", "Amazon Bedrock Data Automation。", `${BEDROCK2}bda.html`],
+    ["performing", "ai-per-14", "取引先ごとに様式が違う請求書の画像から、合計額や明細を取り出したいです。テンプレートを作らず早く実現するにはどれを使いますか。", ["Amazon Textract の請求書・領収書の分析", "Amazon Rekognition のラベルの検出", "取引先ごとの座標を決めた自作の OCR", "Amazon Translate の文書のバッチ翻訳"], "Textract の請求書・領収書の分析は、テンプレートなしで合計額や明細を取り出します。Rekognition のラベル検出は写っている物の判定です。", "様式の違う請求書から項目を取り出すには？", "Amazon Textract の請求書・領収書の分析（AnalyzeExpense）。", "https://docs.aws.amazon.com/textract/latest/dg/invoices-receipts.html"],
+    ["performing", "ai-per-15", "社内の既存の REST API や Lambda を、書き直さずに AI エージェントのツールとして MCP で使わせたいです。どれを使いますか。", ["Amazon Bedrock AgentCore Gateway", "Amazon Bedrock AgentCore Browser", "AWS Transit Gateway", "AWS Storage Gateway"], "AgentCore Gateway は、既存の API や Lambda を MCP 対応のツールに変え、1 つの入口から安全に呼べるようにします。", "既存の API をエージェントのツールにするには？", "AgentCore Gateway（MCP 対応のツールに変換）。", `${AGENTCORE}gateway.html`],
+    ["cost", "ai-cos-05", "複数のアプリが同じ Bedrock のモデルをオンデマンドで使っています。アプリごとの費用をコスト配分タグで分けるにはどうしますか。", ["アプリごとにタグ付きの推論プロファイルを作る", "共通の基盤モデルそのものにアプリのタグを付ける", "全アプリで同じシステム推論プロファイルを使う", "アプリごとにプロンプトの先頭へアプリ名を書く"], "アプリケーション推論プロファイルにタグを付け、それを通して呼び出すと、費用をタグごとに集計できます。", "Bedrock の費用をアプリごとに分けるには？", "タグを付けたアプリケーション推論プロファイル。", `${BEDROCK2}inference-profiles.html`],
+    ["cost", "ai-cos-06", "英語の質問に、簡単なものと難しいものが混ざります。応答の質を保ちながら、同じ系列のモデルを自動で使い分けて費用を下げるにはどうしますか。", ["インテリジェントプロンプトルーティング", "全要求への最上位モデルのプロビジョンドスループット", "クロスリージョン推論プロファイルの利用", "Route 53 の加重ルーティングによる振り分け"], "インテリジェントプロンプトルーティングは、要求ごとに応答の質を予測し、同じ系列の適したモデルに振り分けます。英語向けに最適化されています。", "質問の難しさでモデルを自動で使い分けるには？", "Bedrock のインテリジェントプロンプトルーティング。", `${BEDROCK2}prompt-routing.html`],
+    ["cost", "ai-cos-07", "FAQ チャットに、言い回しだけが違う同じ意味の質問が多く届きます。基盤モデルの呼び出し自体を減らすにはどうしますか。", ["ElastiCache でセマンティックキャッシュを作る", "質問の文字列の完全一致でキャッシュを引く", "Bedrock のプロンプトキャッシュを有効にする", "CloudFront で POST の応答をキャッシュする"], "セマンティックキャッシュは、意味の近い質問に保存済みの応答を返します。プロンプトキャッシュはモデルの呼び出し自体は減らしません。", "セマンティックキャッシュとは？", "意味の近い質問に、保存済みの応答を返す仕組み。", "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html"],
+    ["cost", "ai-cos-08", "業務データを持つ Aurora PostgreSQL に余力があります。新しいデータベースを増やさず、小規模な RAG のベクトルも保存するにはどうしますか。", ["pgvector 拡張を有効にする", "OpenSearch クラスターを新設する", "Neptune のクラスターを追加する", "Aurora のグローバル化で複製する"], "pgvector を使うと、既存の Aurora PostgreSQL にベクトルを保存・検索でき、Knowledge Bases の保存先にも使えます。", "既存の Aurora PostgreSQL でベクトル検索をするには？", "pgvector 拡張を使う。", "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html"],
+    ["cost", "ai-cos-09", "顧客ごとの数百のモデルを推論に使います。同じフレームワークで呼び出しは少なく、多少の起動の遅れは許せます。最も安いのはどれですか。", ["マルチモデルエンドポイントに集約する", "モデルごとに専用のエンドポイントを立てる", "モデルごとにシャドウバリアントを常設する", "全モデルを各 AZ の専用 GPU で常に動かす"], "マルチモデルエンドポイントは、多数のモデルで同じインスタンスとコンテナを共有し、必要なモデルを読み込んで推論します。", "呼び出しの少ない多数のモデルを安く動かすには？", "SageMaker AI のマルチモデルエンドポイント。", `${SAGEMAKER2}multi-model-endpoints.html`],
+    ["cost", "ai-cos-10", "SageMaker AI の学習ジョブは急ぎではなく、中断と再開ができます。学習の費用を最も下げやすいのはどれですか。", ["マネージドスポットトレーニング", "オンデマンドのマネージドウォームプール", "リアルタイム推論エンドポイントの増設", "より大きなオンデマンドインスタンス"], "マネージドスポットトレーニングは空き容量を安く使い、中断の対応も SageMaker AI が行います。ウォームプールは待機中も課金されます。", "急がない学習を安くするには？", "マネージドスポットトレーニング（チェックポイントと併用）。", `${SAGEMAKER2}model-managed-spot-training.html`],
+    ["cost", "ai-cos-11", "SageMaker AI の学習と推論を今後も一定量使いますが、インスタンスの種類やリージョンは変わりそうです。どの割引が合いますか。", ["SageMaker AI Savings Plans", "EC2 Instance Savings Plans", "Compute Savings Plans", "EC2 リザーブドインスタンス"], "SageMaker AI Savings Plans は、種類・サイズ・リージョン・用途を問わず適用されます。ほかの割引は SageMaker AI の利用を対象にしません。", "SageMaker AI の継続利用に効く割引は？", "SageMaker AI Savings Plans。", "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"],
+    ["cost", "ai-cos-12", "特定の用途では大きなモデルの応答の質が必要ですが、費用と遅延が問題です。その質に近い小さなモデルを作るにはどれを使いますか。", ["Bedrock のモデル蒸留", "Bedrock のモデル評価", "Bedrock のログ記録", "Bedrock のバッチ推論"], "モデル蒸留は、大きな教師モデルの応答を使って小さな生徒モデルを調整し、用途に合う速く安いモデルを作ります。", "モデル蒸留とは？", "大きな教師モデルの知識を、小さく安い生徒モデルに移すこと。", `${BEDROCK2}model-distillation.html`],
+    ["cost", "ai-cos-13", "来月の 10 日間だけ、多数の GPU の EC2 で学習します。その期間の容量を確保し、使わない期間は払いたくありません。どうしますか。", ["Capacity Blocks for ML を予約する", "3 年契約のリザーブドインスタンスを買う", "今日からオンデマンドで起動したまま待つ", "その日にスポットインスタンスを要求する"], "Capacity Blocks for ML は、将来の決まった期間の GPU を予約し、その期間の分だけ払います。スポットでは容量を確保できません。", "短期間だけ GPU の容量を確保するには？", "Capacity Blocks for ML。", "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-blocks.html"],
+    ["cost", "ai-cos-14", "社内ツールが Bedrock を 1 件ずつ同期で呼びます。応答が遅くなってもよいので、呼び出し方をほぼ変えずに安くするにはどうしますか。", ["サービス階層に Flex を指定する", "サービス階層に Priority を指定する", "プロビジョンドスループットを買う", "要求をファイルに集めてバッチ推論にする"], "Flex は、長めの処理時間を許す代わりに割引になる階層で、要求の設定で選べます。バッチ推論はファイルの準備と非同期化が必要です。", "Bedrock の Flex 階層とは？", "遅めの応答を許す代わりに、推論が割引になる階層。", `${BEDROCK2}service-tiers-inference.html`],
+    ["cost", "ai-cos-15", "大規模言語モデルの学習を、GPU より価格性能の高い AWS 独自チップで行いたいです。コードの対応は可能です。どれを選びますか。", ["Trn2 インスタンス", "P5 インスタンス", "G6 インスタンス", "Hpc7a インスタンス"], "Trn2 は AWS Trainium2 を搭載した、生成 AI の学習と推論向けのインスタンスです。P5 と G6 は NVIDIA の GPU を使います。", "Trainium2 を搭載した EC2 インスタンスは？", "Trn2。大規模モデルの学習と推論に向く。", "https://aws.amazon.com/ec2/instance-types/trn2/"]
+  ];
+
+  // src/infrastructure/questions/cost.js
+  var cost_default = [
+    ["cos-01", "中断されても再実行できる夜間バッチを、最も安く動かしたいです。どの EC2 の購入方法を選びますか。", ["スポットインスタンス", "オンデマンドインスタンス", "リザーブドインスタンス", "Dedicated Hosts"], "スポットは最大 90% 割引ですが、中断されることがあります。やり直せる処理に向いています。", "スポットインスタンスが向く処理は？", "中断されても困らない処理（バッチなど）。最大 90% 割引。"],
+    ["cos-02", "今後 3 年間、計算資源を一定量使い続けます。EC2 の種類やリージョンが変わり、Fargate や Lambda も使う場合、どれを選びますか。", ["Compute Savings Plans", "EC2 Instance Savings Plans", "スタンダードリザーブドインスタンス", "オンデマンドキャパシティ予約"], "Compute Savings Plans は、インスタンスの種類・リージョンを問わず、Fargate と Lambda にも割引が効きます。", "Compute と EC2 Instance の Savings Plans の違いは？", "Compute は柔軟で Fargate・Lambda も対象。EC2 Instance は割引が大きいが限定的。"],
+    ["cos-03", "アクセスの頻度が予測できない S3 のデータを、手間をかけずに安く保管したいです。どのストレージクラスを選びますか。", ["S3 Intelligent-Tiering", "S3 Standard", "S3 One Zone-IA", "S3 Glacier Deep Archive"], "Intelligent-Tiering はアクセス状況に応じて、自動で安い階層に移します。", "アクセス頻度が読めない S3 データには？", "S3 Intelligent-Tiering。"],
+    ["cos-04", "年に 1 回見るかどうかの監査ログを 10 年間保管します。取り出しに 12 時間かかってもよい場合、最も安いのはどれですか。", ["S3 Glacier Deep Archive", "S3 Glacier Instant Retrieval", "S3 Standard-IA", "S3 Glacier Flexible Retrieval"], "Deep Archive は最も安く、標準の取り出しは 12 時間以内です。", "S3 Glacier 3 種類の取り出し時間は？", "Instant はミリ秒、Flexible は数分〜数時間、Deep Archive は 12 時間以内が標準。"],
+    ["cos-05", "作成後 30 日は頻繁に、その後はほとんど使わず、1 年後に不要になる S3 のログがあります。自動で安くするにはどうしますか。", ["ライフサイクルルールで移行と削除を設定する", "バージョニングを有効にしてすべて残しておく", "毎月手作業で別のバケットにコピーし直す", "クロスリージョンレプリケーションを設定する"], "ライフサイクルルールで、日数に応じて安いクラスへの移行と期限切れの削除を自動化できます。", "S3 の移行と削除を自動化する機能は？", "S3 ライフサイクルルール。"],
+    ["cos-06", "1 日に数回だけ、数秒で終わる処理が動きます。最も費用を抑えられるのはどれですか。", ["AWS Lambda", "常時起動の EC2 オンデマンドインスタンス", "常時起動の Amazon ECS on EC2 クラスター", "1 年契約の EC2 リザーブドインスタンス"], "Lambda は実行した分だけの課金で、待機中の費用がかかりません。", "たまに短時間だけ動く処理に合うのは？", "AWS Lambda（実行時間とリクエスト数の課金）。"],
+    ["cos-07", "予算の 80% を超えそうになったら、メールで知らせてほしいです。どれを使いますか。", ["AWS Budgets", "AWS Cost Explorer の画面", "AWS CloudTrail の証跡", "AWS Pricing Calculator"], "Budgets は、実績や予測がしきい値を超えたときに通知します。Cost Explorer は過去の分析向けです。", "Budgets と Cost Explorer の違いは？", "Budgets は予算と通知、Cost Explorer は費用の分析と可視化。"],
+    ["cos-08", "過剰に大きい EC2 を見つけ、使用状況に基づいて適切なサイズの提案を受けたいです。どれを使いますか。", ["AWS Compute Optimizer", "AWS Service Catalog", "Amazon Inspector", "AWS Health Dashboard"], "Compute Optimizer は使用状況のメトリクスを分析し、適切な種類とサイズを提案します。", "EC2 の適正サイズを提案するサービスは？", "AWS Compute Optimizer。"],
+    ["cos-09", "開発用の DB は、1 日のうち数時間だけ不規則に使われます。DB の容量を自動で増減し、費用を抑えたいです。どれを使いますか。", ["Aurora Serverless v2", "最大の負荷に合わせた RDS インスタンス", "3 年契約の RDS リザーブドインスタンス", "複数リージョンの Aurora グローバルデータベース"], "Aurora Serverless v2 は負荷に応じて容量を自動で調整し、不規則な利用に向いています。", "負荷が不規則な DB に合う Aurora は？", "Aurora Serverless v2。"],
+    ["cos-10", "アクセスの量が予測できない新サービスで DynamoDB を使います。容量の計画なしで使った分だけ払うにはどれを選びますか。", ["オンデマンドキャパシティモード", "固定値のプロビジョンドキャパシティ", "1 年契約のリザーブドキャパシティ", "DAX クラスターの常時稼働"], "オンデマンドモードはリクエスト数に応じた課金で、容量の計画が要りません。", "DynamoDB の 2 つのキャパシティモードの使い分けは？", "予測できないならオンデマンド、安定しているならプロビジョンド。"],
+    ["cos-11", "gp2 の EBS ボリュームを多数使っています。性能を保ちつつ、停止せずに費用を下げるにはどうしますか。", ["ボリュームタイプを gp3 に変更する", "すべて io2 Block Express に変更する", "すべてインスタンスストアに移動する", "毎時スナップショットを取るようにする"], "gp3 は gp2 より 1 GB あたりの単価が低く、IOPS とスループットを容量と別に設定できます。変更は稼働中にできます。", "gp2 と gp3 の違いは？", "gp3 は単価が安く、IOPS・スループットを容量と別に設定できる。"],
+    ["cos-12", "CloudWatch Logs の保存料金が毎月増え続けています。ログは 30 日分あれば十分です。最も手間なく費用を抑えるにはどうしますか。", ["ロググループの保持期間を 30 日にする", "ロググループを KMS キーで暗号化する", "メトリクスフィルターでログを数える", "毎月、担当者が古いログを手作業で消す"], "CloudWatch Logs は既定でログを無期限に保存します。ロググループに保持期間を設定すると、古いログは自動で削除されます。", "CloudWatch Logs の既定の保持期間は？", "無期限。ロググループごとに保持期間を設定できる。"],
+    ["cos-13", "部署ごとの AWS 費用を分けて集計したいです。同じアカウントを使っている場合、どうしますか。", ["コスト配分タグを付けて有効にする", "部署ごとに別のリージョンを使ってもらう", "部署ごとに IAM ユーザーの請求書を発行する", "全リソースの名前の先頭に部署名を付ける"], "リソースにタグを付け、請求の設定でコスト配分タグとして有効にすると、Cost Explorer などで分けて見られます。", "部署やプロジェクト別に費用を分けるには？", "コスト配分タグ。"],
+    ["cos-14", "簡単に作り直せるサムネイル画像を、まれにしか使わないものの、必要なときはすぐ表示します。最も安いのはどれですか。", ["S3 One Zone-IA", "S3 Standard", "S3 Standard-IA", "S3 Glacier Flexible Retrieval"], "One Zone-IA は 1 つの AZ だけに保存するため Standard-IA より安く、作り直せるデータに向いています。すぐ取り出せます。", "S3 One Zone-IA が向くデータは？", "低頻度アクセスで、失っても作り直せるデータ。"]
+  ];
+
+  // src/infrastructure/questions/cost-more.js
+  var cost_more_default = [
+    ["cos-15", "東京の EC2 が、バージニア北部の S3 にある大量のログを毎日読み、小さな集計結果だけを出します。転送費用を減らすにはどうしますか。", ["集計用の EC2 を S3 と同じリージョンで動かす", "東京の VPC に NAT ゲートウェイを追加する", "ログ全体を毎日東京のバケットに複製してから読む", "東京の EC2 をネットワーク性能の高い種類に変える"], "同じリージョンの S3 と EC2 の間の転送は無料です。リージョンをまたぐ転送には、量に応じた料金がかかります。", "同じリージョンの S3 と EC2 の間の転送料金は？", "無料。リージョンをまたぐと料金がかかる。"],
+    ["cos-16", "数 KB のファイルを数億個、S3 Glacier Deep Archive に長期保管します。移行と保管の費用を抑えるには、どうしますか。", ["移行前に大きなファイルへまとめておく", "ファイルごとに違うプレフィックスを付ける", "1 個ずつライフサイクルで移行していく", "先にすべてのファイルを複数に分割する"], "移行の料金はオブジェクトの数だけかかり、保管時も 1 個ごとに管理用の容量が加わります。まとめると両方が減ります。", "小さなファイルを大量に Glacier へ移す前にすることは？", "1 つの大きなファイルにまとめ、オブジェクトの数を減らす。"],
+    ["cos-17", "医療画像を数年間保管します。見るのは四半期に 1 回ほどですが、見るときはミリ秒で取り出す必要があります。最も安い S3 のクラスはどれですか。", ["S3 Glacier Instant Retrieval", "S3 Standard", "S3 Standard-IA", "S3 Glacier Flexible Retrieval"], "Instant Retrieval は、四半期に 1 回ほどのアクセスで、ミリ秒の取り出しが必要な長期保管に向いています。", "S3 Glacier Instant Retrieval が向くデータは？", "四半期に 1 回ほどしか見ないが、すぐ取り出したい長期保管データ。"],
+    ["cos-18", "S3 への大きなファイルのアップロードがよく失敗し、一覧に見えない容量の料金が増えています。手間なく減らすにはどうしますか。", ["未完了のマルチパートを消すルールを設定する", "失敗したファイルと同じ名前で空のファイルを置く", "バケットのバージョニングを一時停止する", "バケットのデフォルトの暗号化方式を変更する"], "途中で失敗したマルチパートアップロードのパートは残って課金されます。ライフサイクルルールで自動的に消せます。", "未完了のマルチパートアップロードを自動で消すには？", "S3 ライフサイクルルールで、日数を決めて中止・削除する。"],
+    ["cos-19", "バージョニングを使う S3 バケットで、上書きのたびに容量が増えています。30 日以内の旧版だけ戻せればよい場合、どうしますか。", ["旧バージョンを 30 日で期限切れにする", "現行バージョンを 30 日で期限切れにする", "バージョニングを停止して新しい版だけ残す", "別のバケットにすべての版をレプリケートする"], "非現行バージョンの有効期限を設定すると、現行の版を残したまま、古い版だけを自動で削除できます。", "バージョニングで増えた古い版の費用を減らすには？", "ライフサイクルで非現行バージョンに有効期限を設定する。"],
+    ["cos-20", "大きな研究データを S3 で他社に公開します。保管費は自社、ダウンロードの費用は AWS アカウントを持つ相手の負担にするには、どうしますか。", ["リクエスタ支払いを有効にする", "署名付き URL を相手に発行する", "バケットを相手のリージョンに複製する", "コスト配分タグに相手の社名を付ける"], "リクエスタ支払いのバケットでは、リクエストとダウンロードの費用を、要求した側の AWS アカウントが払います。", "S3 のリクエスタ支払いで、相手が払う費用は？", "リクエストとデータ転送の費用。保管の費用は所有者が払う。"],
+    ["cos-21", "毎日作る大きな中間ファイルを S3 に置き、1 週間後に消します。読むのは 1、2 回で、すぐ取り出します。最も安いクラスはどれですか。", ["S3 Standard", "S3 Standard-IA", "S3 One Zone-IA", "S3 Glacier Instant Retrieval"], "低頻度アクセスや Glacier のクラスには最低保管期間があり、早く消しても残りの日数分の料金がかかります。", "1 週間で消すファイルに S3 Standard-IA が不向きな理由は？", "30 日の最低保管期間があり、早く消しても残りの分が課金されるから。"],
+    ["cos-22", "廃止したサーバーの EBS スナップショットを、規則で 1 年間残します。復元に 3 日かかってもよい場合、最も安いのはどれですか。", ["EBS Snapshots Archive に移す", "スナップショットを標準階層に置いたままにする", "ボリュームに復元し、sc1 で保管しておく", "高速スナップショット復元を有効にする"], "アーカイブ階層は、90 日以上残し、めったに復元しないスナップショットの保管費を下げます。復元には時間がかかります。", "EBS Snapshots Archive が向くスナップショットは？", "90 日以上保管し、めったに復元しないもの。"],
+    ["cos-23", "EFS のファイルの多くは、作成後ほとんど読まれません。アプリもパスも変えずに保管費を下げるには、どうしますか。", ["ライフサイクル管理で IA などへ移す", "古いファイルを S3 バケットに移動する", "プロビジョンドスループットに変更する", "同じ EFS をもう 1 つ作って分散する"], "EFS のライフサイクル管理は、一定期間使われないファイルを、同じパスのまま IA やアーカイブのクラスに移します。", "使われない EFS のファイルを自動で安くする機能は？", "EFS ライフサイクル管理（IA・アーカイブへの移行）。"],
+    ["cos-24", "数日で終わる HPC の計算に、S3 と連携する高速な共有ストレージが要ります。データは失っても作り直せます。最も安い構成はどれですか。", ["FSx for Lustre のスクラッチ", "FSx for Lustre の永続 SSD", "マルチ AZ の FSx for NetApp ONTAP", "マルチ AZ の FSx for Windows"], "スクラッチはデータを複製しない分安く、短期間の処理に向いています。S3 のデータとも連携できます。", "FSx for Lustre のスクラッチが向く用途は？", "失っても作り直せるデータを使う、短期間の高速処理。"],
+    ["cos-25", "物理コア単位のソフトウェアライセンスを持っており、AWS でも使って費用を抑えたいです。コア数を確認できるのはどれですか。", ["Dedicated Hosts", "Dedicated Instances", "スポットインスタンス", "オンデマンドキャパシティ予約"], "Dedicated Hosts は物理サーバーのソケット数とコア数が見え、それに基づく既存のライセンスを持ち込めます。", "物理コア単位のライセンスを持ち込める EC2 は？", "Dedicated Hosts。"],
+    ["cos-26", "東京リージョンの m7g ファミリーを 3 年間使い続けます。サイズだけは変わる見込みです。割引が最も大きいのはどれですか。", ["EC2 Instance Savings Plans", "Compute Savings Plans", "コンバーティブルリザーブドインスタンス", "オンデマンドキャパシティ予約"], "ファミリーとリージョンを固定する代わりに、割引が大きくなります。固定した範囲内なら、サイズは変えられます。", "EC2 Instance Savings Plans で固定されるものは？", "インスタンスファミリーとリージョン。サイズや OS は変えられる。"],
+    ["cos-27", "1 週間のセールの間、特定の AZ で EC2 を必ず起動できるようにします。長期契約は避けたいです。どれを使いますか。", ["オンデマンドキャパシティ予約", "ゾーン指定のリザーブドインスタンス", "EC2 Instance Savings Plans", "最高価格を上げたスポットインスタンス"], "オンデマンドキャパシティ予約は、契約期間の縛りなしで特定の AZ の容量を確保し、不要になれば取り消せます。", "長期契約なしで EC2 の容量を確保する方法は？", "オンデマンドキャパシティ予約。使わなくても予約中は課金される。"],
+    ["cos-28", "Web 層の EC2 は最低 4 台を安定して動かし、増える分は中断されても構いません。1 つの Auto Scaling グループで安くするにはどうしますか。", ["オンデマンドを土台にスポットを混ぜる", "すべてをスポットインスタンスで起動する", "すべてをオンデマンドで起動しておく", "最大の台数を常に起動したままにしておく"], "混合インスタンスポリシーなら、土台の台数をオンデマンドで保ち、増える分をスポットで安くまかなえます。", "オンデマンドとスポットを 1 つの Auto Scaling グループで使う設定は？", "混合インスタンスポリシー。"],
+    ["cos-29", "大量のバッチをスポットインスタンスで動かしますが、中断が多く困っています。安さを保ちながら中断を減らすにはどうしますか。", ["複数の種類と AZ から余裕のある容量を選ぶ", "最も安い 1 種類だけを 1 つの AZ で使う", "すべてオンデマンドインスタンスに切り替える", "クラスタープレイスメントグループに集める"], "候補を広げ、price-capacity-optimized 戦略を使うと、空きが多く安いプールが選ばれ、中断されにくくなります。", "スポットの中断を減らす割り当て戦略は？", "price-capacity-optimized。種類と AZ の候補を広げて使う。"],
+    ["cos-30", "Arm でも動くオープンソースの Web アプリを、x86 の EC2 で動かしています。処理量を保ち、費用対効果を高めるにはどうしますか。", ["Graviton のインスタンスに移行する", "GPU 搭載のインスタンスに移行する", "旧世代の x86 インスタンスに移行する", "ベアメタルのインスタンスに移行する"], "Graviton は AWS が設計した Arm ベースのプロセッサで、多くの処理で x86 より費用対効果が高くなります。", "Graviton に移る前に確認することは？", "アプリとライブラリが Arm（arm64）で動くこと。"],
+    ["cos-31", "開発用の EC2 は、平日の昼だけ使います。Auto Scaling グループで動かし、中断は困ります。夜間と休日の費用をなくすにはどうしますか。", ["スケジュールで夜間と休日は 0 台にする", "1 年契約のリザーブドインスタンスを買う", "すべてスポットインスタンスに切り替える", "最小の台数を 1 台にして CPU で増減する"], "スケジュールされたアクションで台数を 0 にすれば、使わない時間の EC2 の料金はかかりません。", "決まった時間だけ使う Auto Scaling グループを安くするには？", "スケジュールで、使わない時間の台数を 0 にする。"],
+    ["cos-32", "ECS の画像変換タスクは、中断されてもやり直せます。サーバーを管理せずに最も安く動かすには、どれを使いますか。", ["Fargate Spot", "通常の Fargate", "EC2 スポットの ECS クラスター", "EC2 オンデマンドの ECS クラスター"], "Fargate Spot は、余った容量を使って通常の Fargate より安くタスクを動かします。中断できる処理に向いています。", "中断できるコンテナをサーバー管理なしで安く動かすには？", "Fargate Spot。"],
+    ["cos-33", "CPU を多く使う Lambda 関数の費用を下げたいです。メモリの設定はどう決めますか。", ["複数のメモリ量で測り、費用が最小の値にする", "料金の単価が最も低くなる最小のメモリ量にする", "最も早く終わるように常に最大のメモリ量にする", "実際に使われたメモリの量とぴったり同じにする"], "メモリを増やすと CPU も増えて実行時間が縮むため、最小の設定が最も安いとは限りません。測って決めます。", "Lambda のメモリを増やすと安くなることがあるのはなぜ？", "CPU も増えて、実行時間が短くなるから。"],
+    ["cos-34", "検証用の RDS を、次に使うのは 3 か月後です。データを残しつつ、それまでの費用を最も抑えるにはどうしますか。", ["スナップショットを取って削除する", "3 か月間インスタンスを停止しておく", "最小のインスタンスクラスに変更する", "マルチ AZ 配置だけを解除しておく"], "RDS の停止は連続 7 日までで、その後は自動で起動します。削除しておけば、次に使うときスナップショットから戻せます。", "RDS インスタンスを続けて停止できる日数は？", "最大 7 日。その後は自動で起動する。"],
+    ["cos-35", "Aurora の費用の半分近くを、読み書きの I/O 料金が占めています。アプリを変えずに下げるにはどうしますか。", ["Aurora I/O-Optimized に変更する", "Aurora レプリカの台数を増やす", "自動バックアップの保持期間を延ばす", "Aurora グローバルデータベースにする"], "I/O-Optimized は I/O の料金がかかりません。I/O が Aurora の費用の 25% 以上を占めるなら、安くなる目安です。", "Aurora I/O-Optimized が得になる目安は？", "I/O の料金が Aurora の費用の 25% 以上を占めるとき。"],
+    ["cos-36", "古い注文を保存する DynamoDB テーブルは、費用の大半が保存容量です。まれな参照も同じ API でミリ秒で返すには、どう安くしますか。", ["テーブルクラスを標準-IA に変更する", "DAX を追加して読み取りを高速化する", "読み取りキャパシティユニットを増やす", "データを S3 Glacier に出力して削除する"], "標準-IA は保存の単価が低く、読み書きの単価が高いクラスです。性能と API は標準クラスと同じです。", "DynamoDB の標準-IA テーブルクラスが向くのは？", "費用の大半が保存容量で、読み書きが少ないテーブル。"],
+    ["cos-37", "RDS と DynamoDB を 1 年使い続けます。途中でエンジンや DB サービスを変えても割引を受けるには、どれを選びますか。", ["Database Savings Plans", "Compute Savings Plans", "RDS のリザーブドインスタンス", "DynamoDB のリザーブドキャパシティ"], "Database Savings Plans は、対象の DB サービスなら、エンジンやリージョンを変えても割引が続きます。", "複数の DB サービスに効く Savings Plans は？", "Database Savings Plans。エンジンやサービスを変えても割引が続く。"],
+    ["cos-38", "Redshift のクラスターを、めったに見ない過去データが圧迫しています。新しいデータとの結合もできる形で安くするにはどうしますか。", ["過去分を S3 に置き、Spectrum で参照する", "過去分を収めるためにノードを追加する", "過去分を Glacier Deep Archive に移して読む", "過去分をすべて DynamoDB に移して結合する"], "Redshift Spectrum は、S3 のデータを読み込まずに SQL で参照し、クラスター内の表と結合できます。", "S3 のデータを Redshift に読み込まずに SQL で使う機能は？", "Redshift Spectrum。"],
+    ["cos-39", "Athena で S3 の CSV ログを日付で絞って集計しますが、スキャン量の料金が高いです。最も効果的な対策はどれですか。", ["日付で分割し、Parquet 形式に変換する", "CSV のまま、1 行ごとのファイルに分ける", "CSV のまま、S3 Standard-IA に移動する", "クエリの結果を別のバケットに保存する"], "パーティションで読む日付を絞り、列指向の Parquet で必要な列だけを読むため、スキャン量が減ります。", "Athena のスキャン料金を減らす 2 つの工夫は？", "パーティション分割と、Parquet などの圧縮した列指向形式。"],
+    ["cos-40", "同じ VPC・同じ AZ にある 2 台の EC2 の通信に、データ転送料金がかかっています。原因と考えられるのはどれですか。", ["パブリック IP アドレスで通信している", "プライベート IP アドレスで通信している", "同じセキュリティグループに入っている", "別々のサブネットに EC2 を置いている"], "同じ AZ でも、パブリック IP を使う通信には料金がかかります。プライベート IP の通信なら無料です。", "同じ AZ の EC2 どうしの通信を無料にするには？", "プライベート IP アドレスで通信する。"],
+    ["cos-41", "100 台の Web 用 EC2 すべてにパブリック IPv4 を付けています。IP アドレスの費用を減らし、公開を続けるにはどうしますか。", ["ALB の後ろに置き、EC2 のパブリック IP を外す", "すべての EC2 の IP を Elastic IP に付け替える", "100 台それぞれの前に NAT ゲートウェイを置く", "パブリック IP のまま EC2 のサイズを小さくする"], "パブリック IPv4 アドレスは、使用中でも時間単位で課金されます。入口を ALB にまとめると、必要な数が減ります。", "使用中のパブリック IPv4 アドレスは無料？", "無料ではない。使用中も未使用も時間単位で課金される。"],
+    ["cos-42", "S3 の同じ動画を多数の利用者が繰り返し見て、インターネットへの転送費用が増えています。速さも保って下げるにはどうしますか。", ["CloudFront でキャッシュして配信する", "S3 Transfer Acceleration を有効にする", "利用者の多い国のリージョンにバケットを複製する", "動画を S3 Standard-IA に移してそのまま配信する"], "S3 から CloudFront への転送は無料です。キャッシュによって S3 へのリクエストも減り、配信費用を抑えられます。", "S3 から CloudFront への転送料金は？", "無料。料金は CloudFront から利用者への配信にかかる。"],
+    ["cos-43", "同じリージョンの 2 つの VPC が、同じ AZ の中で大量に通信します。接続の費用を最も抑えられるのはどれですか。", ["VPC ピアリング", "AWS Transit Gateway", "AWS PrivateLink", "Site-to-Site VPN"], "VPC ピアリングは接続の料金もデータ処理料金もかからず、同じ AZ 内の転送は無料です。", "2 つの VPC だけを安くつなぐには？", "VPC ピアリング。Transit Gateway は接続と処理量に料金がかかる。"],
+    ["cos-44", "拠点と VPC を 2 か月だけ、暗号化してつなぎます。通信量は少なく、多少の遅延の揺れは許せます。最も安く早く用意できるのはどれですか。", ["AWS Site-to-Site VPN", "AWS Direct Connect の専用接続", "MACsec を使う AWS Direct Connect", "AWS Direct Connect ゲートウェイ"], "Site-to-Site VPN は既存のインターネット回線の上に短時間で作れ、時間と転送量の課金で済みます。", "Site-to-Site VPN が Direct Connect より向くのは？", "通信量が少なく、早く安くつなぎたいとき。"],
+    ["cos-45", "VPC からオンプレミスへ、毎月数百 TB を今後も送り続けます。インターネット経由の転送費用を下げるには、どれを使いますか。", ["AWS Direct Connect", "AWS Site-to-Site VPN", "AWS Client VPN", "NAT ゲートウェイの増設"], "Direct Connect から出るデータの転送単価は、インターネット経由より低く、大量に送り続けるほど差が出ます。", "大量の転送を続けるとき Direct Connect が安くなる理由は？", "外向きの転送単価が、インターネット経由より低いから。"],
+    ["cos-46", "リソース別・時間別の最も詳しい請求データを S3 に出力し、Athena の SQL で分析したいです。どれを使いますか。", ["Data Exports のコストと使用状況レポート", "AWS Budgets の定期的なメールのレポート", "AWS Pricing Calculator の見積もりの出力", "AWS Trusted Advisor のチェック結果の一覧"], "コストと使用状況レポート（CUR 2.0）は最も詳しい請求データで、S3 に継続して出力し SQL で分析できます。", "最も詳しい請求データを S3 に出力するには？", "AWS Data Exports のコストと使用状況レポート（CUR 2.0）。"],
+    ["cos-47", "費用のしきい値を自分で決めずに、普段と違う支出の増加を機械学習で見つけて通知してほしいです。どれを使いますか。", ["AWS Cost Anomaly Detection", "固定額の予算を設定した AWS Budgets", "コストと使用状況レポートの出力", "AWS Pricing Calculator の見積もり"], "Cost Anomaly Detection は普段の支出の傾向を学習し、異常な増加とその原因の候補を知らせます。", "普段と違う支出の増加を自動で見つけるサービスは？", "AWS Cost Anomaly Detection。"],
+    ["cos-48", "全アカウント・全リージョンの費用削減の提案を 1 か所に集め、重複を除いた削減見込み額で優先順位を付けたいです。どれを使いますか。", ["Cost Optimization Hub", "AWS Cost Categories", "AWS Service Catalog", "AWS Health Dashboard"], "Cost Optimization Hub は、サイズの適正化や Savings Plans などの提案を集約し、重複を除いて削減額を示します。", "組織全体の費用削減の提案をまとめて見るには？", "Cost Optimization Hub。"],
+    ["cos-49", "多数の AWS アカウントを持つ会社が、使用量を合算してボリューム割引を受け、請求も 1 つにしたいです。どうしますか。", ["AWS Organizations の一括請求を使う", "AWS RAM で全リソースを共有する", "各アカウントに同じ支払い方法を登録する", "全アカウントで同じコスト配分タグを使う"], "一括請求では組織内の使用量が合算され、ボリューム割引や、リザーブドインスタンスの割引の共有を受けられます。", "Organizations の一括請求で費用が下がる理由は？", "使用量の合算によるボリューム割引と、予約割引の共有。"],
+    ["cos-50", "SQS のキューは空のことが多いのに、処理側が絶えず受信を試み、空の応答にもリクエスト料金がかかっています。どう減らしますか。", ["ロングポーリングを有効にする", "可視性タイムアウトを長くする", "メッセージの保持期間を延ばす", "FIFO キューに変更する"], "ロングポーリングは、メッセージが届くまで最大 20 秒待ってから応答するため、空の応答とリクエスト数が減ります。", "SQS のロングポーリングの利点は？", "最大 20 秒待つので、空の応答とリクエスト料金を減らせる。"]
+  ];
+
+  // src/infrastructure/questions/performing.js
+  var performing_default = [
+    ["per-01", "世界中の利用者に、S3 の画像や動画を低遅延で配信したいです。どれを使いますか。", ["Amazon CloudFront", "AWS Direct Connect", "S3 Transfer Acceleration", "Amazon EBS マルチアタッチ"], "CloudFront は利用者に近いエッジロケーションにキャッシュして配信します。Transfer Acceleration は主にアップロード向けです。", "静的コンテンツを世界に速く配るには？", "Amazon CloudFront。"],
+    ["per-02", "RDS の読み取りが多く、同じクエリの結果が何度も使われます。応答をミリ秒未満にしたいとき、どれを足しますか。", ["Amazon ElastiCache", "RDS のマルチ AZ 配置", "Amazon S3 Glacier", "AWS Database Migration Service"], "ElastiCache はメモリ上にクエリ結果を保持し、DB の負荷と応答時間を下げます。", "DB のクエリ結果をメモリに置くサービスは？", "Amazon ElastiCache。"],
+    ["per-03", "DynamoDB の読み取りを、アプリの変更を最小限にしてマイクロ秒単位にしたいです。どれを使いますか。", ["DynamoDB Accelerator（DAX）", "DynamoDB グローバルテーブル", "DynamoDB Streams と Lambda", "Amazon RDS のリードレプリカ"], "DAX は DynamoDB 専用のインメモリキャッシュで、API に互換性があります。", "DynamoDB の読み取りをマイクロ秒にするには？", "DAX（DynamoDB Accelerator）。"],
+    ["per-04", "固定 IP アドレスが必要で、UDP の通信を大量にさばくゲームサーバーの前段に置くロードバランサーはどれですか。", ["Network Load Balancer", "Application Load Balancer", "Gateway Load Balancer", "Classic Load Balancer"], "NLB は L4 で TCP / UDP を扱い、AZ ごとに固定 IP を持てます。ALB は HTTP / HTTPS 向けです。", "ALB と NLB の使い分けは？", "ALB は L7 の HTTP(S)、NLB は L4 の TCP / UDP・固定 IP・超低遅延。"],
+    ["per-05", "URL のパスが /api なら API サーバー、/images なら画像サーバーに振り分けたいです。どれを使いますか。", ["Application Load Balancer", "Network Load Balancer", "NAT ゲートウェイ", "AWS Transit Gateway"], "ALB は URL のパスやホスト名を見て、別のターゲットグループに振り分けられます。", "パスで振り分けられるロードバランサーは？", "Application Load Balancer（L7）。"],
+    ["per-06", "高い IOPS と一貫した低遅延が必要な、重要なデータベース用の EBS ボリュームはどれですか。", ["プロビジョンド IOPS SSD（io2）", "スループット最適化 HDD（st1）", "Cold HDD（sc1）", "旧世代のマグネティック（standard）"], "io2 は高い IOPS と耐久性が必要なデータベース向けです。st1 は大きなファイルの順次読み取り向けです。", "EBS の io2・gp3・st1・sc1 の用途は？", "io2 は重要な DB、gp3 は汎用、st1 は順次アクセス、sc1 は低頻度。"],
+    ["per-07", "数千台の EC2 で動かす HPC の計算が、共有の Linux ファイルに超高速でアクセスします。どれを使いますか。", ["Amazon FSx for Lustre", "Amazon FSx for Windows File Server", "Amazon EFS の低頻度アクセスクラス", "AWS Storage Gateway のファイルゲートウェイ"], "FSx for Lustre は HPC や機械学習向けの高速な共有ファイルシステムで、S3 とも連携できます。", "HPC や機械学習向けの共有ファイルシステムは？", "Amazon FSx for Lustre。"],
+    ["per-08", "ノード間の通信遅延を最小にしたい HPC クラスターの EC2 には、どのプレイスメントグループを使いますか。", ["クラスター", "スプレッド", "パーティション", "リージョン"], "クラスターはインスタンスを近くに配置し、低遅延と高スループットを得ます。スプレッドは障害の分離向けです。", "プレイスメントグループの 3 種類は？", "クラスターは低遅延、スプレッドは分散、パーティションは大規模分散処理。"],
+    ["per-09", "クリックのログを毎秒数万件受け取り、複数のアプリがリアルタイムに処理し、後から読み直しもします。どれを使いますか。", ["Amazon Kinesis Data Streams", "Amazon SQS 標準キュー", "AWS DataSync", "Amazon Simple Email Service"], "Kinesis Data Streams はデータを保持するため、複数の利用者が同じデータを読み、再処理もできます。", "Kinesis Data Streams と SQS の違いは？", "Kinesis は複数の利用者で再読み取り可。SQS は処理したら消す。"],
+    ["per-10", "ストリーミングデータを、サーバーの管理なしで S3 に自動で届けたいです。どれを使いますか。", ["Amazon Data Firehose", "Amazon Kinesis Video Streams", "AWS Database Migration Service", "Amazon EC2 上の自作プログラム"], "Data Firehose はストリーミングデータを S3 や Redshift などに自動で配信します。", "ストリーミングデータを S3 に届けるだけなら？", "Amazon Data Firehose。"],
+    ["per-11", "S3 にある CSV のログに、サーバーを用意せず SQL で時々問い合わせたいです。どれを使いますか。", ["Amazon Athena", "Amazon Redshift のプロビジョンドクラスター", "Amazon RDS for PostgreSQL", "Amazon EMR の常時稼働クラスター"], "Athena は S3 のデータに直接 SQL を実行でき、サーバーの管理が要りません。", "S3 のデータにサーバーレスで SQL を使うには？", "Amazon Athena。"],
+    ["per-12", "世界中の利用者の TCP 通信を、固定の IP アドレス 2 つで受け、AWS の内部網で最寄りの正常なリージョンに届けたいです。どれを使いますか。", ["AWS Global Accelerator", "Amazon CloudFront", "Route 53 の位置情報ルーティング", "AWS Site-to-Site VPN"], "Global Accelerator は 2 つの固定エニーキャスト IP を提供し、AWS の網を通して通信を速くします。", "CloudFront と Global Accelerator の違いは？", "CloudFront は HTTP のキャッシュ配信、GA は固定 IP で TCP / UDP を最適経路に。"],
+    ["per-13", "遠い国の利用者が、S3 バケットに大きなファイルを直接アップロードします。最も手軽に速くするにはどれを使いますか。", ["S3 Transfer Acceleration", "S3 Intelligent-Tiering", "S3 バッチオペレーション", "S3 同一リージョンレプリケーション"], "Transfer Acceleration は最寄りのエッジロケーションから AWS の網を通してアップロードします。", "遠くから S3 へのアップロードを速くするには？", "S3 Transfer Acceleration（大きいファイルはマルチパートも併用）。"],
+    ["per-14", "平日 9 時にアクセスが急増すると分かっています。遅れなく台数を増やすにはどの方法が向いていますか。", ["スケジュールされたスケーリング", "手動でのインスタンスタイプの変更", "CPU 使用率によるシンプルスケーリングだけ", "ヘルスチェックの猶予期間の延長"], "時間が分かっているなら、増える前に台数を増やすスケジュールされたスケーリングが確実です。", "決まった時間に増えるアクセスへの備えは？", "スケジュールされたスケーリング。"],
+    ["per-15", "読み取りの多い分析レポートが、本番の RDS を遅くしています。本番への影響を減らすにはどうしますか。", ["リードレプリカにレポートの処理を向ける", "マルチ AZ の待機系インスタンスで読む", "自動バックアップの保持期間を短くする", "セキュリティグループの規則を減らす"], "リードレプリカに読み取りを分けます。従来のマルチ AZ インスタンス配置の待機系からは読み取れません。", "RDS の読み取り負荷を分けるには？", "リードレプリカ。"],
+    ["per-16", "Lambda のコールドスタートによる遅延を、応答時間に厳しい API でなくしたいです。どれを使いますか。", ["プロビジョニング済み同時実行", "予約済み同時実行だけの設定", "非同期呼び出しへの切り替え", "デッドレターキューの追加"], "プロビジョニング済み同時実行は、初期化を終えた実行環境を用意しておきます。予約済み同時実行は上限と確保の設定です。", "Lambda のコールドスタートをなくすには？", "プロビジョニング済み同時実行（Provisioned Concurrency）。"],
+    ["per-17", "数十の VPC とオンプレミスを、つなぎ合う形にせず一か所で接続したいです。どれを使いますか。", ["AWS Transit Gateway", "すべての VPC の間の VPC ピアリング", "各 VPC のインターネットゲートウェイ", "各 VPC のゲートウェイ型エンドポイント"], "Transit Gateway はハブとして多数の VPC と VPN / Direct Connect をつなぎます。VPC ピアリングは推移的に通信できません。", "多数の VPC をハブ型でつなぐには？", "AWS Transit Gateway。"]
+  ];
+
+  // src/infrastructure/questions/performing-more.js
+  var performing_more_default = [
+    ["per-18", "S3 の同じ日付のプレフィックスに毎秒大量の読み書きが集中し、503 Slow Down が出ます。どう改善しますか。", ["キーを多数のプレフィックスに分散させる", "全オブジェクトを 1 つのプレフィックスに集める", "バケットのバージョニングを有効にする", "バケットをリクエスタ支払いに変更する"], "S3 のリクエスト性能はプレフィックスごとに拡張されます。キーを分散させると、全体で処理できる要求の数が増えます。", "S3 のリクエスト性能を上げるキーの付け方は？", "多数のプレフィックスに分散させる。"],
+    ["per-19", "機械学習の処理が、小さな S3 オブジェクトを 1 桁ミリ秒の遅延で何度も読みます。単一 AZ の保管でかまいません。どれを選びますか。", ["S3 Express One Zone", "S3 One Zone-IA", "S3 Intelligent-Tiering", "S3 Glacier Instant Retrieval"], "S3 Express One Zone は、計算資源と同じ AZ に置いて 1 桁ミリ秒の遅延を得る高性能なストレージクラスです。", "1 桁ミリ秒の遅延を狙う S3 のストレージクラスは？", "S3 Express One Zone（単一 AZ に保管）。"],
+    ["per-20", "EC2 のアプリが、同じリージョンの S3 から数百 GB の 1 ファイルを読みます。ネットワーク帯域を使い切って速く取得するにはどうしますか。", ["バイト範囲を指定して並列に取得する", "1 本の接続で先頭から順に取得する", "オブジェクトのタグで絞り込んで取得する", "別リージョンに複製してから取得する"], "Range ヘッダーで分割し、複数の接続で並列に取得すると合計のスループットが上がります。失敗した範囲だけの再試行もできます。", "S3 の大きなファイルを速くダウンロードするには？", "バイト範囲フェッチで分割し、並列に取得する。"],
+    ["per-21", "EC2 で、失われてもよい一時データに、きわめて高いランダム I/O 性能と低い遅延が必要です。どれを使いますか。", ["NVMe のインスタンスストア", "EBS の Cold HDD（sc1）", "Amazon EFS の標準クラス", "EBS のスループット最適化 HDD"], "インスタンスストアはホストに物理的に接続され高速ですが、停止や終了でデータが消えるため一時データに向きます。", "EC2 のインスタンスストアの長所と注意点は？", "非常に速いが、停止・終了でデータが消える。"],
+    ["per-22", "大きなログを頻繁に先頭から順に読む処理で使う EBS を選びます。スループットを重視し、費用は抑えたいです。どれですか。", ["スループット最適化 HDD（st1）", "プロビジョンド IOPS SSD（io2）", "プロビジョンド IOPS SSD（io1）", "Cold HDD（sc1）"], "st1 は頻繁に使う大きな順次アクセス向けの安価な HDD です。sc1 は低頻度のデータ向け、io1 と io2 は IOPS 重視です。", "頻繁な大容量の順次読み取りに向く安い EBS は？", "スループット最適化 HDD（st1）。"],
+    ["per-23", "スナップショットから復元した直後の EBS は、初回の読み取りが遅くなります。作成直後から最大の性能を出すにはどうしますか。", ["高速スナップショット復元を有効にする", "スナップショットをアーカイブ層に移す", "スナップショットを別リージョンにコピーする", "スナップショットの共有設定を公開にする"], "高速スナップショット復元を使うと、作成時に初期化が済み、初回アクセスの遅延なしで性能を発揮します。", "EBS の復元直後の遅さをなくす機能は？", "高速スナップショット復元（FSR）。"],
+    ["per-24", "EFS を使うアプリの負荷は、急に増減して予測できません。スループットの設定を管理せずに追従させるにはどれを選びますか。", ["エラスティックスループット", "バーストスループット", "プロビジョンドスループット", "最大 I/O パフォーマンスモード"], "エラスティックは負荷に合わせて自動で増減します。バーストは保存量に比例し、プロビジョンドは値の指定が必要です。", "予測できない負荷に向く EFS のスループットモードは？", "エラスティックスループット。"],
+    ["per-25", "EC2 から S3 に 100 GB のファイルを 1 つ保存します。広い帯域を活かして速く送り、失敗した部分だけ再送したいです。どうしますか。", ["マルチパートアップロードで並列に送る", "1 回の PUT でファイル全体をまとめて送る", "バケットのバージョニングを有効にして送る", "S3 インベントリを有効にしてから送る"], "パートに分けて並列に送るとスループットが上がり、失敗したパートだけ再送できます。", "S3 のマルチパートアップロードの利点は？", "パートを並列に送れて速い。失敗したパートだけ再送できる。"],
+    ["per-26", "各地の CloudFront の中間キャッシュから、同じファイルの取得がオリジンに重複して届きます。取得を集約して負荷を減らすにはどうしますか。", ["Origin Shield を有効にする", "地理的制限を有効にする", "署名付き URL を必須にする", "フィールドレベル暗号化を使う"], "Origin Shield はオリジンの前に置く追加のキャッシュ層です。取得をまとめるため、オリジンへのリクエストが減ります。", "CloudFront の Origin Shield とは？", "オリジンの前に置く追加のキャッシュ層。オリジンへの取得をまとめて減らす。"],
+    ["per-27", "数百 GB のデータをすべてメモリに載せて処理するインメモリデータベースを EC2 で動かします。どの系統を選びますか。", ["メモリ最適化（R 系など）", "コンピューティング最適化（C 系）", "バースト可能な汎用（T 系）", "ストレージ最適化（D 系など）"], "メモリ最適化は vCPU あたりのメモリが多く、大きなデータをメモリ上で処理する用途に向きます。", "インメモリ DB に向く EC2 の系統は？", "メモリ最適化（R 系・X 系など）。"],
+    ["per-28", "T 系の EC2 で CPU 使用率が常に高く、CPU クレジットが尽きて遅くなっています。根本的な対策はどれですか。", ["汎用の M 系に変更する", "EBS ボリュームの容量を増やす", "詳細モニタリングを有効にする", "クラスタープレイスメントグループに入れる"], "T 系は普段の負荷が低い用途向けです。常に CPU を使う処理には、性能が一定の M 系などが向きます。", "T 系の EC2 に向く負荷は？", "普段は低く、時々だけ CPU を使う負荷。"],
+    ["per-29", "MPI を使う密結合の HPC を EC2 で動かします。OS を介さない低遅延のノード間通信が必要です。何を使いますか。", ["Elastic Fabric Adapter（EFA）", "Elastic Network Adapter（ENA）", "セカンダリの Elastic Network Interface", "インスタンスごとの Elastic IP アドレス"], "EFA は OS のカーネルを迂回する通信に対応し、MPI などのノード間通信の遅延を下げます。通常の ENA にこの機能はありません。", "EFA は何のためのネットワークインターフェイス？", "HPC や機械学習の低遅延なノード間通信。"],
+    ["per-30", "Auto Scaling グループの平均 CPU 使用率を、約 50% に保ちたいです。しきい値のアラームを自分で作らずに済む方法はどれですか。", ["ターゲット追跡スケーリング", "ステップスケーリング", "シンプルスケーリング", "希望する台数の手動変更"], "ターゲット追跡は、目標値を決めるだけでアラームの作成と台数の調整を自動で行います。", "指標を目標値に保つスケーリングポリシーは？", "ターゲット追跡スケーリング。"],
+    ["per-31", "API Gateway の REST API で、同じ GET の結果が数分間変わらないのに、毎回 Lambda と DB が動きます。コードを変えずに応答を速くするにはどうしますか。", ["ステージの API キャッシュを有効にする", "ステージのアクセスログを有効にする", "Lambda のタイムアウトを延ばす", "API キーと使用量プランを設定する"], "API キャッシュは、設定した TTL の間、応答を保存して返します。バックエンドの呼び出しが減り、応答も速くなります。", "API Gateway のキャッシュの効果は？", "TTL の間は保存した応答を返し、バックエンドの呼び出しと遅延を減らす。"],
+    ["per-32", "アクセスは毎日似た周期で増減しますが、時刻と台数は少しずつ変わります。過去の傾向から先回りして台数を増やす方法はどれですか。", ["予測スケーリング", "ステップスケーリング", "シンプルスケーリング", "固定時刻のスケジュール設定"], "予測スケーリングは過去の指標から需要を予測し、増える前に台数を増やします。固定のスケジュールは変化に追従しません。", "過去の周期から先回りするスケーリングは？", "予測スケーリング。"],
+    ["per-33", "チャットアプリで、サーバーから接続中の利用者へ新着メッセージをすぐ送りたいです。サーバー管理なしで双方向通信をするにはどれを使いますか。", ["API Gateway の WebSocket API", "API Gateway の HTTP API", "S3 の静的ウェブサイトホスティング", "CloudFront の署名付き Cookie"], "WebSocket API は接続を保ち、サーバー側からも接続中のクライアントにメッセージを送れます。HTTP API は要求への応答だけです。", "API Gateway でサーバーからクライアントへ送信するには？", "WebSocket API。接続を保って双方向に通信する。"],
+    ["per-34", "API Gateway、複数の Lambda、DynamoDB を通る処理が、時々遅くなります。どのサービスの呼び出しに時間がかかるかを追跡するにはどれを使いますか。", ["AWS X-Ray", "AWS CloudTrail", "AWS Config", "VPC フローログ"], "X-Ray はリクエストをサービスをまたいで追跡し、トレースマップで遅い箇所を示します。CloudTrail は API 操作の記録です。", "分散アプリのどこが遅いかを追跡するサービスは？", "AWS X-Ray。"],
+    ["per-35", "Kinesis Data Streams のデータを、直近 5 分間の時間枠ごとに集計し、状態を保ちながら連続処理したいです。どのマネージドサービスが適切ですか。", ["Managed Service for Apache Flink", "Amazon Athena", "AWS DataSync", "Amazon Kinesis Video Streams"], "Managed Service for Apache Flink は、時間枠での集計など、状態を持つストリーム処理を低遅延で行えます。", "ストリームを時間枠ごとに連続して集計するサービスは？", "Amazon Managed Service for Apache Flink。"],
+    ["per-36", "常時動くコンテナの API を ECS で運用します。サーバーの管理や OS のパッチ適用をなくしたいです。どれを選びますか。", ["Fargate でタスクを動かす", "自社管理の EC2 でタスクを動かす", "ECS Anywhere でオンプレミスに置く", "EC2 に Docker を入れて直接動かす"], "Fargate はコンテナ用のサーバーレスな実行環境で、ホストの用意・拡張・パッチ適用が不要です。", "サーバーを管理せずコンテナを動かすには？", "AWS Fargate（ECS・EKS で使える）。"],
+    ["per-37", "1 件に数時間かかるコンテナの計算を、数千件まとめて実行します。待ち行列と依存関係、計算資源の増減を任せるにはどれを使いますか。", ["AWS Batch", "AWS Lambda", "Amazon SQS だけの構成", "Amazon EventBridge スケジューラだけの構成"], "AWS Batch はジョブキューと依存関係を管理し、必要な計算資源を自動で増減します。Lambda は 1 回の実行時間に上限があり、数時間の処理には向きません。", "大量で長時間のバッチ計算を任せるサービスは？", "AWS Batch。"],
+    ["per-38", "社内の Hadoop 環境では Hive・HBase・Spark を独自設定で動かしています。構成を細かく制御したまま AWS に移すにはどれが向いていますか。", ["Amazon EMR", "Amazon Athena", "AWS Glue DataBrew", "Amazon Redshift Serverless"], "EMR は Hadoop、Hive、HBase、Spark などを動かせるマネージドなクラスターで、設定も細かく調整できます。", "Hadoop や Spark のクラスターを動かすサービスは？", "Amazon EMR。"],
+    ["per-39", "Aurora の読み取り負荷が時間帯で大きく変わります。アプリの接続先を変えずに、読み取り能力を自動で増減するにはどうしますか。", ["レプリカの Auto Scaling とリーダーエンドポイントを使う", "レプリカを固定台数にして各エンドポイントに直接つなぐ", "クラスターエンドポイントにすべての読み取りを向ける", "データベースのクローンを負荷に合わせて手動で作る"], "Aurora Auto Scaling がレプリカを増減し、リーダーエンドポイントが接続を分散するため、接続先の変更は不要です。", "Aurora の読み取りを自動で増減・分散するには？", "レプリカの Auto Scaling とリーダーエンドポイント。"],
+    ["per-40", "数百万人が使う DynamoDB テーブルで、一部のパーティションに要求が集中しています。パーティションキーに最も適した項目はどれですか。", ["利用者ごとに異なるユーザー ID", "有効か無効かを示す会員の状態", "全利用者で共通になる今日の日付", "数種類しかない会員の契約プラン"], "値の種類が多く、アクセスが均等に散る項目をキーにすると、特定のパーティションへの集中を防げます。", "DynamoDB のよいパーティションキーの条件は？", "値の種類が多く、アクセスが均等に分散すること。"],
+    ["per-41", "注文 ID をキーにした稼働中の DynamoDB テーブルを、商品 ID でも効率よく検索したいです。どうしますか。", ["グローバルセカンダリインデックスを追加する", "ローカルセカンダリインデックスを追加する", "Scan の結果をフィルター式で毎回絞り込む", "テーブルの読み取り容量だけを増やす"], "GSI は別のパーティションキーを使え、既存のテーブルにも追加できます。LSI は作成時だけ設定でき、パーティションキーも同じです。", "DynamoDB を別のパーティションキーで検索するには？", "グローバルセカンダリインデックス（GSI）。"],
+    ["per-42", "新しい DynamoDB テーブルで、同じ顧客 ID の注文を日時順と金額順で取得します。金額順にも強い整合性が必要です。何を設定しますか。", ["ローカルセカンダリインデックス", "グローバルセカンダリインデックス", "DynamoDB Accelerator（DAX）", "DynamoDB Streams と集計用テーブル"], "LSI は同じパーティションキーで別のソートキーを使え、強い整合性の読み取りに対応します。GSI は結果整合性だけです。", "強い整合性で読める DynamoDB のインデックスは？", "ローカルセカンダリインデックス（LSI）。テーブル作成時に設定。"],
+    ["per-43", "DynamoDB で商品情報を管理します。1 件ごとに数 MB の画像も付きます。適切な保存方法はどれですか。", ["画像は S3 に置き、キーを項目に保存する", "画像をバイナリ属性として項目に保存する", "画像を Base64 の文字列で項目に保存する", "項目の上限を引き上げて画像ごと保存する"], "DynamoDB の項目は最大 400 KB です。大きなデータは S3 に置き、項目には場所を示すキーだけを持たせます。", "DynamoDB で大きなデータを扱う定番の方法は？", "本体は S3、項目には S3 のキーを保存する。"],
+    ["per-44", "数百 TB の売上データに、多数の表を結合する複雑な分析 SQL を日常的に実行します。どのデータベースが向いていますか。", ["Amazon Redshift", "Amazon DynamoDB", "Amazon RDS for MySQL", "Amazon ElastiCache for Valkey"], "Redshift は列指向の保存と超並列処理で、大規模データの集計や結合を速く行うデータウェアハウスです。", "Redshift が大規模な分析に速い理由は？", "列指向の保存と超並列処理（MPP）。"],
+    ["per-45", "月末だけ Redshift の利用者が急増し、クエリの待ち時間が延びます。クラスターを常時大きくせずに解消するにはどうしますか。", ["同時実行スケーリングを有効にする", "拡張 VPC ルーティングを有効にする", "スナップショットの保持期間を延ばす", "監査ログの S3 への出力を有効にする"], "同時実行スケーリングは、待ちが生じると一時的な処理能力を自動で追加し、落ち着くと外します。", "Redshift の同時クエリ急増に自動で対応する機能は？", "同時実行スケーリング（Concurrency Scaling）。"],
+    ["per-46", "EC サイトの商品を、表記の揺れも許して全文検索し、関連度の順に表示したいです。どれを使いますか。", ["Amazon OpenSearch Service", "Amazon Redshift Serverless", "Amazon DynamoDB の Scan 操作", "Amazon ElastiCache for Memcached"], "OpenSearch Service は全文検索、あいまい検索、関連度による並べ替えに対応します。ログの分析にも使われます。", "全文検索やログ分析に向くサービスは？", "Amazon OpenSearch Service。"],
+    ["per-47", "SNS の「友達の友達」のように、つながりを何段階もたどる検索を高速にしたいです。どのデータベースを選びますか。", ["Amazon Neptune", "Amazon Redshift", "Amazon DocumentDB", "Amazon Keyspaces"], "Neptune は関係性を直接たどれるグラフデータベースです。推薦や不正検出にも向いています。", "関係性をたどるグラフデータベースは？", "Amazon Neptune。"],
+    ["per-48", "MongoDB のドライバーを使うアプリを、コードの変更を抑えて AWS のマネージドなデータベースに移します。どれを使いますか。", ["Amazon DocumentDB", "Amazon DynamoDB", "Amazon Neptune", "Amazon Aurora MySQL"], "DocumentDB は MongoDB 互換のドキュメントデータベースです。既存のドライバーやツールを使えます。", "MongoDB 互換のマネージドデータベースは？", "Amazon DocumentDB。"],
+    ["per-49", "自社運用の Apache Cassandra をやめ、CQL のクエリを使い続けたままサーバーレスのサービスに移したいです。どれを使いますか。", ["Amazon Keyspaces", "Amazon DocumentDB", "Amazon DynamoDB", "Amazon Aurora Serverless v2"], "Keyspaces は Apache Cassandra 互換のサーバーレスなデータベースで、CQL とドライバーを使い続けられます。", "Apache Cassandra 互換の AWS サービスは？", "Amazon Keyspaces。"],
+    ["per-50", "ゲームの得点ランキングを常に並べ替えた状態で持ち、1 ミリ秒未満で上位を返したいです。どれが最も簡単ですか。", ["ElastiCache for Valkey のソート済みセット", "ElastiCache for Memcached の文字列の値", "RDS のリードレプリカでの並べ替え", "S3 の得点ファイルへの Athena のクエリ"], "ソート済みセットは追加時に得点順を保ちます。Memcached は単純なキーと値だけで、並べ替えの機能がありません。", "ランキングに向く ElastiCache のデータ構造は？", "Valkey / Redis OSS のソート済みセット。"],
+    ["per-51", "ElastiCache のデータが、DB の更新後も古いまま表示されます。更新と同時にキャッシュも新しくする方式はどれですか。", ["ライトスルー", "遅延読み込み", "キャッシュの事前ウォームアップ", "最も古いキーからの自動的な追い出し"], "ライトスルーは DB への書き込み時にキャッシュも更新します。遅延読み込みは、読まれて見つからないときだけ書き込みます。", "遅延読み込みとライトスルーの違いは？", "前者は読み取りでミスした時、後者は DB の更新時に書き込む。"],
+    ["per-52", "CloudFront のヒット率が低く、原因は応答に影響しない広告用のクエリ文字列でした。どう改善しますか。", ["必要な値だけをキャッシュキーに含める", "すべてのヘッダーをキャッシュキーに含める", "すべてのクエリ文字列をキャッシュキーに含める", "キャッシュの最小・最大の TTL を 0 秒にする"], "キャッシュキーの値が違うと別のものとして保存されます。応答に影響しない値を外すとヒット率が上がります。", "CloudFront のヒット率を上げるキャッシュキーの考え方は？", "応答を変える値だけを含める。"],
+    ["per-53", "CloudFront の全リクエストで、URL の簡単な書き換えをします。外部通信は不要で、遅延と費用を最小にするにはどれを使いますか。", ["CloudFront Functions", "オリジン側の Lambda@Edge", "リージョンの API Gateway と Lambda", "オリジンの EC2 上のリバースプロキシ"], "CloudFront Functions はエッジで動く軽量な処理向けです。外部ライブラリや長い処理が必要なら Lambda@Edge を使います。", "CloudFront Functions と Lambda@Edge の使い分けは？", "軽い書き換えは前者、外部ライブラリや重い処理は後者。"],
+    ["per-54", "オンプレミスと AWS を結ぶ Site-to-Site VPN の帯域が足りません。複数の VPN トンネルを束ねて合計の帯域を増やすにはどうしますか。", ["Transit Gateway で ECMP を使う", "仮想プライベートゲートウェイを 2 つ付ける", "VPC ピアリングを追加する", "NAT ゲートウェイを追加する"], "Transit Gateway は ECMP に対応し、複数の VPN トンネルに通信を分散できます。VPN 接続は動的ルーティング（BGP）にします。", "複数の VPN トンネルを束ねて帯域を増やすには？", "Transit Gateway の ECMP。VPN は動的ルーティングにする。"],
+    ["per-55", "稼働中の VPC で、サブネットに割り当てる IPv4 アドレスの範囲が足りません。既存の環境を止めずに増やすにはどうしますか。", ["VPC にセカンダリ CIDR を追加する", "既存の VPC の CIDR を /15 に広げる", "既存のサブネットの CIDR を広げる", "VPC にインターネットゲートウェイを足す"], "VPC には CIDR ブロックを追加でき、新しいサブネットを作れます。既存の CIDR の大きさは変更できません。", "VPC の IPv4 アドレスが足りないときは？", "セカンダリ CIDR を追加し、新しいサブネットを作る。"],
+    ["per-56", "オンプレミスと AWS の間で、毎日大量のデータを送ります。インターネットを通らない、帯域と遅延の安定した接続はどれですか。", ["AWS Direct Connect", "AWS Site-to-Site VPN", "AWS Client VPN", "S3 Transfer Acceleration"], "Direct Connect は専用線で接続し、帯域と遅延が安定します。Site-to-Site VPN は通常インターネットを通ります。", "Direct Connect と Site-to-Site VPN の違いは？", "前者は専用線で安定、後者はインターネット経由ですぐ使える。"],
+    ["per-57", "東京とロンドンのリージョンで同じ Web アプリを動かしています。DNS で、応答の遅延が最も小さいリージョンに利用者を導くにはどれを使いますか。", ["レイテンシールーティング", "加重ルーティング", "シンプルルーティング", "複数値回答ルーティング"], "レイテンシールーティングは、利用者から見てネットワークの遅延が最も小さいリージョンのレコードを返します。", "遅延が最小のリージョンに導く Route 53 の方式は？", "レイテンシールーティング。"],
+    ["per-58", "1 つの Kinesis データストリームを 5 つのアプリが読み、読み取り帯域を奪い合って遅れます。アプリごとに専用の帯域を与えるにはどうしますか。", ["拡張ファンアウトを使う", "データの保持期間を延ばす", "1 件あたりのデータを大きくする", "GetRecords の呼び出し頻度を上げる"], "拡張ファンアウトは、登録した利用側ごとにシャード単位の専用帯域を与えます。通常の方式では帯域を共有します。", "Kinesis の読み取り帯域をアプリごとに専用にするには？", "拡張ファンアウト（Enhanced Fan-Out）。"],
+    ["per-59", "Apache Kafka のクライアントと Kafka Connect を使うシステムを、コードを変えずに AWS のマネージドサービスへ移します。どれを使いますか。", ["Amazon MSK", "Amazon SQS", "Amazon Data Firehose", "Amazon Kinesis Data Streams"], "MSK は Apache Kafka そのものを動かすマネージドサービスで、既存のクライアントやツールを使えます。", "Apache Kafka をマネージドで使うサービスは？", "Amazon MSK。"],
+    ["per-60", "複数の S3 バケットの CSV を、毎晩 Spark で結合・変換して Parquet で保存します。サーバー管理を最も減らせるのはどれですか。", ["AWS Glue の ETL ジョブ", "EC2 に構築した Spark クラスター", "EC2 上で常時稼働する EMR クラスター", "AWS DataSync の定期的な転送タスク"], "Glue はサーバーレスのデータ統合サービスで、Spark の ETL ジョブを実行できます。DataSync はデータの変換をしません。", "サーバーレスの ETL サービスは？", "AWS Glue。"],
+    ["per-61", "EC2 の gp3 ボリュームの IOPS を上げても、性能が伸びません。ボリュームの値は、インスタンスタイプの EBS 性能の上限を超えています。どうしますか。", ["EBS 性能の上限が高いタイプに変える", "ボリュームの IOPS をさらに引き上げる", "同じ設定のボリュームをもう 1 つ付ける", "ボリュームのスナップショットを取り直す"], "EBS の性能は、インスタンスの上限とボリュームの合計性能の、小さい方で決まります。ボリュームだけを強化しても伸びません。", "EBS の IOPS を上げても速くならないときに確認することは？", "インスタンスタイプごとの EBS の IOPS・スループットの上限。"],
+    ["per-62", "S3 のデータレイクを Athena と Redshift Spectrum で分析します。部署ごとに見せる列を変える権限を一元管理するにはどれを使いますか。", ["AWS Lake Formation", "S3 のバケットポリシー", "Amazon Macie のジョブ", "AWS Glue のクローラー"], "Lake Formation はデータカタログの表に、列や行の単位で権限を設定できます。バケットポリシーでは列を制御できません。", "データレイクの列単位の権限を一元管理するには？", "AWS Lake Formation。"],
+    ["per-63", "Amazon Quick Sight（旧 QuickSight）のダッシュボードが、表示のたびに DB へ問い合わせて遅いです。DB の負荷も下げるにはどうしますか。", ["データを SPICE に取り込む", "行レベルセキュリティを設定する", "ダッシュボードを Web に埋め込む", "直接クエリの対象の列を増やす"], "SPICE は高速なインメモリエンジンです。取り込んだデータで集計するため、表示のたびに DB へ問い合わせません。", "Quick Sight の SPICE とは？", "取り込んだデータを高速に集計するインメモリエンジン。"],
+    ["per-64", "プロビジョンドモードの Kinesis データストリームで、予測できない急増のたびに書き込みが制限されます。シャードを管理せずに対応するにはどうしますか。", ["オンデマンドモードに切り替える", "データの保持期間を延ばす", "拡張ファンアウトを登録する", "サーバー側の暗号化を有効にする"], "オンデマンドモードは、負荷に応じてシャードを自動で管理します。拡張ファンアウトは読み取り側の帯域を増やす機能です。", "Kinesis Data Streams のシャード管理をなくすには？", "オンデマンドモードを使う。"],
+    ["per-65", "取引先は SFTP でファイルを送ってきます。相手の手順を変えず、サーバーを管理せずに S3 へ直接保存するにはどれを使いますか。", ["AWS Transfer Family", "AWS DataSync", "Amazon Data Firehose", "S3 Transfer Acceleration"], "Transfer Family は SFTP・FTPS・FTP・AS2 の受け口を提供するマネージドサービスで、S3 や EFS に直接保存します。", "SFTP で受け取って S3 に保存するマネージドサービスは？", "AWS Transfer Family。"]
+  ];
+
+  // src/infrastructure/questions/resilient.js
+  var resilient_default = [
+    ["res-01", "本番の RDS for MySQL で、AZ の障害時に自動で切り替わるようにしたいです。どれを使いますか。", ["マルチ AZ 配置", "同じ AZ のリードレプリカ", "毎日の自動スナップショット", "より大きいインスタンスクラス"], "マルチ AZ は別の AZ に同期レプリケーションし、障害時に自動でフェイルオーバーします。", "マルチ AZ とリードレプリカの目的の違いは？", "マルチ AZ は可用性、リードレプリカは読み取り性能。"],
+    ["res-02", "注文の受付と処理を切り離し、処理側が止まっても注文を失わないようにしたいです。どれを使いますか。", ["Amazon SQS のキュー", "Amazon SNS のトピックだけ", "EC2 のメモリ上の一時的な配列", "Amazon CloudFront のキャッシュ"], "SQS はメッセージを最長 14 日間保持し、処理側が復旧してから続きを処理できます。", "受付と処理を疎結合にする定番サービスは？", "Amazon SQS。メッセージは最長 14 日間保持。"],
+    ["res-03", "1 つの注文イベントを、在庫・配送・分析の 3 システムに確実に届け、それぞれ別々に処理させたいです。適切な構成はどれですか。", ["SNS から 3 つの SQS キューへファンアウトする", "1 つの SQS キューを 3 システムで共有して読む", "3 システムの API を注文側から順に同期で呼ぶ", "注文データを EBS に書き 3 台の EC2 で共有する"], "1 つのキューを共有すると、メッセージは 1 つの受信者にしか処理されません。SNS + SQS なら全員に届きます。", "SNS + SQS のファンアウトとは？", "1 つの通知を複数のキューに配り、各システムが独立して処理する構成。"],
+    ["res-04", "銀行の取引を、順序どおり・重複なしで処理したいです。どのキューを使いますか。", ["SQS FIFO キュー", "SQS 標準キュー", "SNS 標準トピック", "SQS デッドレターキュー"], "FIFO キューは、メッセージグループ内の順序と 1 回だけの処理を保証します。", "SQS の標準と FIFO の違いは？", "標準は高スループットで順序は保証なし。FIFO は順序と重複排除を保証。"],
+    ["res-05", "EC2 の Web サーバーを、AZ の障害があっても止まらないようにしたいです。適切な構成はどれですか。", ["複数 AZ の Auto Scaling グループと ALB", "1 つの AZ に置いた大型の EC2 と Elastic IP", "1 つの AZ に置いた複数の EC2 と NLB", "1 台の EC2 と 1 時間ごとの AMI の取得"], "複数の AZ にまたがる Auto Scaling グループと ALB で、1 つの AZ が落ちても処理を続けられます。", "EC2 の Web 層を高可用にする基本形は？", "複数 AZ の Auto Scaling グループ + ALB。"],
+    ["res-06", "メインのリージョンが停止したとき、DNS で別リージョンの待機サイトに自動で切り替えたいです。どれを使いますか。", ["Route 53 のフェイルオーバールーティング", "Route 53 の加重ルーティングだけを使う設定", "ALB のパスベースルーティングの設定", "VPC ピアリングのルートテーブルの設定"], "ヘルスチェックとフェイルオーバールーティングを組み合わせると、異常時に待機側へ切り替わります。", "Route 53 で災害時に切り替えるルーティングは？", "フェイルオーバールーティング + ヘルスチェック。"],
+    ["res-07", "RTO が数十分の災害対策を安く用意したいです。データは常に複製し、サーバーは災害時に起動します。この方式はどれですか。", ["パイロットライト", "バックアップと復元", "ウォームスタンバイ", "マルチサイトアクティブ／アクティブ"], "パイロットライトは DB などの中核だけを動かし、残りは災害時に起動します。縮小版を常に動かすのはウォームスタンバイです。", "DR の 4 方式を、安くて遅い順に言うと？", "バックアップと復元 → パイロットライト → ウォームスタンバイ → マルチサイト。"],
+    ["res-08", "複数 AZ の Linux の EC2 から、同じファイルを同時に読み書きしたいです。どれを使いますか。", ["Amazon EFS", "Amazon EBS gp3 ボリューム", "EC2 インスタンスストア", "Amazon S3 Glacier"], "EFS は複数 AZ から同時にマウントできる NFS のファイルシステムです。EBS は 1 つの AZ に属します。", "EBS・EFS・S3 の違いは？", "EBS は 1 つの AZ のブロック、EFS は共有ファイル、S3 はオブジェクト。"],
+    ["res-09", "S3 の重要なファイルを、誤った上書きや削除から戻せるようにしたいです。まず何を有効にしますか。", ["S3 バージョニング", "S3 Transfer Acceleration", "S3 静的ウェブサイトホスティング", "S3 サーバーアクセスログ"], "バージョニングを有効にすると、上書きや削除の前のバージョンを復元できます。", "S3 の誤削除に備える機能は？", "バージョニング（さらに MFA Delete や Object Lock）。"],
+    ["res-10", "複数リージョンの利用者が、低遅延で同じ DynamoDB テーブルを読み書きします。どれを使いますか。", ["DynamoDB グローバルテーブル", "DynamoDB Accelerator（DAX）", "DynamoDB のオンデマンドバックアップ", "DynamoDB のローカルセカンダリインデックス"], "グローバルテーブルは複数リージョンで読み書きでき、変更を自動で複製します。", "DynamoDB を複数リージョンで読み書きするには？", "グローバルテーブル。"],
+    ["res-11", "SQS の特定のメッセージだけ処理に何度も失敗し、ほかの処理を妨げています。どうすればよいですか。", ["デッドレターキューを設定して隔離する", "メッセージの保持期間を最短にする", "可視性タイムアウトを 0 秒に設定する", "キューを削除して作り直す運用にする"], "最大受信回数を超えたメッセージをデッドレターキューに移すと、後から原因を調べられます。", "処理に失敗し続けるメッセージの行き先は？", "デッドレターキュー（DLQ）。"],
+    ["res-12", "SQS のメッセージの処理に最大 5 分かかり、同じメッセージが二重に処理されています。最初に見直す設定はどれですか。", ["可視性タイムアウトを処理時間より長くする", "ロングポーリングの待機時間を短くする", "メッセージの保持期間を 14 日に延ばす", "遅延キューで配信を 15 分遅らせる"], "処理中に可視性タイムアウトが切れると、別の受信者にも見えてしまい二重に処理されます。", "SQS の可視性タイムアウトとは？", "受信したメッセージが、ほかの受信者から見えなくなる時間。"],
+    ["res-13", "Aurora のデータを別リージョンに 1 秒程度の遅れで複製し、災害時に素早く切り替えたいです。どれを使いますか。", ["Aurora グローバルデータベース", "Aurora Serverless v2", "同じリージョンの Aurora レプリカ", "別リージョンへの毎日のスナップショット"], "Aurora グローバルデータベースは通常 1 秒未満の遅延で別リージョンに複製します。", "Aurora のリージョン間の災害対策は？", "Aurora グローバルデータベース。"],
+    ["res-14", "複数の AWS サービスのバックアップを、一元的なスケジュールと保持期間で管理したいです。どれを使いますか。", ["AWS Backup", "AWS DataSync", "AWS Storage Gateway", "Amazon Data Lifecycle Manager"], "AWS Backup は EBS、RDS、DynamoDB、EFS などのバックアップをまとめて管理します。", "バックアップの一元管理サービスは？", "AWS Backup。"],
+    ["res-15", "複数の Lambda を順番に実行し、失敗時の再試行や分岐も管理したいです。どれを使いますか。", ["AWS Step Functions", "Amazon EventBridge Scheduler", "Amazon API Gateway", "AWS CloudFormation"], "Step Functions は、再試行・分岐・並列を含むワークフローを管理します。", "複数の処理の流れを管理するサービスは？", "AWS Step Functions。"],
+    ["res-16", "Lambda の同時実行が急増し、RDS の接続数が上限に達します。適切な対策はどれですか。", ["RDS Proxy で接続をまとめて再利用する", "Lambda のタイムアウトを最大まで延ばす", "RDS のストレージの自動拡張を有効にする", "Lambda のデプロイパッケージを小さくする"], "RDS Proxy は接続をプールして共有するため、急な接続の増加から DB を守ります。", "Lambda と RDS の接続数問題を解決するのは？", "RDS Proxy。"],
+    ["res-17", "各 AZ のプライベートサブネットから外部に通信します。1 つの AZ が落ちても、ほかの AZ の通信を保つにはどうしますか。", ["AZ ごとに NAT ゲートウェイを置く", "1 つの AZ に NAT ゲートウェイを 2 つ置く", "1 台の NAT インスタンスを大型にする", "全経路を 1 つの AZ の NAT に集める"], "ゾーンごとの NAT ゲートウェイを各 AZ に置き、同じ AZ のものを使うと、AZ の障害の影響が広がりません。", "NAT ゲートウェイを高可用にする基本形は？", "AZ ごとに置き、同じ AZ のサブネットから使う。"],
+    ["res-18", "Auto Scaling グループの EC2 で、OS は正常なのにアプリが応答しません。自動で置き換えるにはどうしますか。", ["ELB のヘルスチェックを使うようにする", "EC2 のステータスチェックだけを使う", "希望する台数を手作業で 0 台に変更する", "スケールインの保護をすべてに付ける"], "EC2 のステータスチェックではアプリの異常は分かりません。ELB のヘルスチェックを使うと置き換えの対象になります。", "アプリの異常で EC2 を置き換えるには？", "Auto Scaling グループで ELB のヘルスチェックを有効にする。"]
+  ];
+
+  // src/infrastructure/questions/resilient-more.js
+  var resilient_more_default = [
+    ["res-19", "オンプレミスの RabbitMQ を使うアプリを、コードをほぼ変えずに AWS のマネージドサービスへ移したいです。どれを使いますか。", ["Amazon MQ", "Amazon SQS", "Amazon SNS", "Amazon EventBridge"], "Amazon MQ は RabbitMQ と ActiveMQ のマネージドサービスで、AMQP などの標準プロトコルをそのまま使えます。", "既存の RabbitMQ や ActiveMQ の移行先は？", "Amazon MQ。新規開発なら SQS / SNS が第一候補。"],
+    ["res-20", "SNS トピックの購読者ごとに、必要な種類の通知だけを届けたいです。最も手間が少ない方法はどれですか。", ["購読ごとにフィルターポリシーを設定する", "全件を受け取った購読側のコードで捨てる", "種類ごとにトピックを作り購読を分け直す", "配信の再試行ポリシーの回数を減らす"], "フィルターポリシーを使うと、属性や本文の条件に合うメッセージだけを SNS が配信します。", "SNS で購読者ごとに届く内容を絞るには？", "サブスクリプションフィルターポリシー。"],
+    ["res-21", "処理側の不具合を直した後、過去 1 週間に EventBridge を通ったイベントをもう一度流したいです。事前に何を設定しますか。", ["イベントバスのアーカイブ", "EventBridge Scheduler", "スキーマレジストリの検出", "ルールの入力トランスフォーマー"], "アーカイブに保存したイベントは、期間を指定してイベントバスに再生（リプレイ）できます。", "EventBridge で過去のイベントを流し直すには？", "アーカイブとリプレイ。"],
+    ["res-22", "Step Functions のワークフローを、担当者が承認するまで最長数日止めておきたいです。適切な方法はどれですか。", ["タスクトークンでコールバックを待つ", "1 つの Lambda を承認まで待機させる", "Express ワークフローの中で待機させる", "承認されるまで失敗と再実行を繰り返す"], "タスクトークンを使うと、外部から成功か失敗が返るまで一時停止します。Lambda の 1 回の呼び出しは最長 30 分で、数日は待てません。", "Step Functions で人の承認を待つには？", "タスクトークンによるコールバック（waitForTaskToken）。"],
+    ["res-23", "完了まで数日かかり、同じ手順を二重に実行してはいけない業務フローがあります。Step Functions のどのタイプを選びますか。", ["標準ワークフロー", "同期 Express ワークフロー", "非同期 Express ワークフロー", "分散モードの Express 子ワークフロー"], "標準は最長 1 年動き、exactly-once のモデルです。Express は最長 5 分で、短時間・大量の処理に向きます。", "Step Functions の標準と Express の違いは？", "標準は長時間で exactly-once、Express は 5 分以内の大量処理。"],
+    ["res-24", "非同期で呼び出した Lambda が再試行しても失敗したとき、イベントの内容を残して後で調べたいです。どうしますか。", ["失敗時の送信先に SQS キューを指定する", "関数のメモリの割り当てを増やしておく", "関数のタイムアウトを最長に延ばしておく", "関数の予約済み同時実行数を 0 に設定する"], "非同期の呼び出しでは、失敗時の送信先やデッドレターキューに、処理できなかったイベントを残せます。", "Lambda の非同期呼び出しの失敗を残すには？", "失敗時の送信先（on-failure destination）か DLQ。"],
+    ["res-25", "Lambda が SQS を 10 件ずつ処理します。1 件の失敗で、成功した 9 件まで再処理されるのを防ぐにはどうしますか。", ["失敗した項目だけを報告する部分応答を使う", "バッチサイズを 100 件に増やしてまとめる", "エラーを無視して常に成功を返すようにする", "キューの可視性タイムアウトを短くする"], "部分バッチ応答（ReportBatchItemFailures）を使うと、失敗したメッセージだけがキューに戻ります。", "SQS + Lambda で失敗した分だけ再処理するには？", "部分バッチ応答（ReportBatchItemFailures）。"],
+    ["res-26", "集計用の Lambda が急増し、同じアカウントの決済用の Lambda がスロットリングされます。決済用の実行枠を守るにはどうしますか。", ["決済用の関数に予約済み同時実行を設定する", "決済用の関数のタイムアウトを延ばす", "集計用の関数のメモリの割り当てを増やす", "集計用の関数のログの保持期間を短くする"], "予約済み同時実行は、アカウントの上限のうち一定数をその関数専用に確保します。", "Lambda の予約済み同時実行の役割は？", "その関数の実行枠の確保と、同時に上限の設定。"],
+    ["res-27", "SQS 標準キューのメッセージが、まれに 2 回届きます。キューの種類は変えずに二重の登録を防ぐにはどうしますか。", ["処理済みの ID を記録し処理を冪等にする", "メッセージの保持期間を最短の設定にする", "受信するコンシューマーの台数を増やす", "ショートポーリングで受信するようにする"], "標準キューは少なくとも 1 回の配信です。DynamoDB の条件付き書き込みなどで、同じ ID の再処理を防ぎます。", "SQS 標準キューの重複への備えは？", "冪等な処理（同じ ID なら 2 回目は何もしない）。"],
+    ["res-28", "API Gateway の REST API で、契約プランごとに呼び出し回数の上限を変え、使いすぎから後段を守りたいです。どれを使いますか。", ["API キーと使用量プラン", "API のレスポンスキャッシュ", "カスタムドメイン名の設定", "CORS の許可オリジンの設定"], "使用量プランでは、API キーごとにスロットリングとクォータ（期間内の回数）を設定できます。", "API Gateway で利用者別に回数を制限するには？", "使用量プラン + API キー。"],
+    ["res-29", "注文 API への書き込みが急増すると、後段の処理が追いつかず注文を失います。結果は後で通知すればよい場合、どう改善しますか。", ["API Gateway から SQS に入れて後で処理する", "API Gateway のキャッシュを有効にして応答する", "後段の EC2 を大型の 1 台にまとめて処理する", "エラー時に利用者へ手動での再送を依頼する"], "キューが急増を受け止める緩衝材になり、後段は自分の速さで処理できます。書き込みはキャッシュできません。", "書き込みの急増から後段を守る構成は？", "API Gateway → SQS → 処理側（キューによる負荷の平準化）。"],
+    ["res-30", "取引を顧客ごとに順序どおり処理しつつ、別の顧客の取引は並列に処理したいです。SQS FIFO キューでどうしますか。", ["顧客 ID をメッセージグループ ID にする", "全メッセージのグループ ID を同じ値にする", "顧客 ID をメッセージ重複排除 ID にする", "取引ごとに新しいグループ ID を割り当てる"], "FIFO の順序はメッセージグループの中で守られます。グループが違えば並列に処理できます。", "SQS FIFO のメッセージグループ ID の役割は？", "順序を守る単位。違うグループは並列に処理できる。"],
+    ["res-31", "SQS のジョブを EC2 の Auto Scaling グループで処理します。滞留に応じて台数を増減するには、何を基準にしますか。", ["1 台あたりのキューの滞留数", "各インスタンスの受信バイト数", "各インスタンスのディスクの空き容量", "キューの作成からの経過時間"], "滞留数を稼働台数で割った値を目標追跡の指標にすると、処理すべき量に見合う台数を保てます。", "SQS のワーカーを増減する指標は？", "1 台あたりのバックログ（滞留数 ÷ 稼働台数）。"],
+    ["res-32", "コンテナの Web アプリを、サーバーの管理なしで AZ の障害に耐えるようにしたいです。適切な構成はどれですか。", ["複数 AZ のサブネットで動かす Fargate の ECS サービスと ALB", "1 つの AZ のサブネットでタスク数を増やした Fargate の ECS サービスと ALB", "複数 AZ に置いた EC2 に自分で Docker を入れて動かす構成と ALB", "1 日 1 回のスケジュールで起動する Fargate の単発タスク"], "ECS サービスは必要なタスク数を複数 AZ に分けて維持し、Fargate ならサーバーの管理も不要です。", "コンテナを管理の手間なく高可用にするには？", "複数 AZ のサブネットで ECS サービス（Fargate）+ ALB。"],
+    ["res-33", "ECS のローリング更新で、新しいタスクが起動に失敗し続けたら、自動で前の版に戻したいです。何を有効にしますか。", ["デプロイサーキットブレーカー", "サービス検出の名前空間", "ECS Exec によるコマンド実行", "Container Insights の収集"], "サーキットブレーカーは失敗が続くデプロイを止め、ロールバックを有効にすれば直前の成功した版に戻します。", "ECS の失敗したデプロイを自動で戻すには？", "デプロイサーキットブレーカー + ロールバック。"],
+    ["res-34", "EKS で同じアプリの Pod が 1 つの AZ に偏っています。AZ の障害に備えて均等に配置するには、Pod に何を設定しますか。", ["トポロジー分散制約", "CPU とメモリの上限", "ConfigMap のマウント", "水平 Pod オートスケーラー"], "トポロジー分散制約で AZ をキーに指定すると、Pod の数の差を抑えて各 AZ に分散できます。", "EKS で Pod を AZ に均等に配置するには？", "topologySpreadConstraints で AZ のキーを指定する。"],
+    ["res-35", "スケールインで EC2 が終了する前に、ローカルのログを S3 へ退避する処理を必ず挟みたいです。どれを使いますか。", ["終了時のライフサイクルフック", "スケーリングのクールダウン期間", "ヘルスチェックの猶予期間", "予測スケーリングのポリシー"], "ライフサイクルフックは、終了の前にインスタンスを待機状態にし、独自の処理をする時間を作ります。", "Auto Scaling で起動・終了の途中に処理を挟むには？", "ライフサイクルフック。"],
+    ["res-36", "EC2 の初期化に 10 分以上かかり、急な負荷に間に合いません。常時の稼働台数を増やさず、早く追加するにはどうしますか。", ["ウォームプールに停止状態で用意する", "スケールインのしきい値を下げておく", "ヘルスチェックの猶予期間を延ばす", "クールダウン期間を 10 分以上に延ばす"], "ウォームプールは初期化済みのインスタンスを停止状態などで待たせ、必要なときに素早く投入します。", "起動が遅い EC2 のスケールアウトを速めるには？", "Auto Scaling のウォームプール。"],
+    ["res-37", "Auto Scaling グループの全 EC2 を、サービスを止めず最小の手間で新しい AMI のものに置き換えたいです。どうしますか。", ["インスタンスの更新を開始する", "起動テンプレートの版だけを更新する", "各 EC2 に接続してパッチを当てる", "希望台数を一度 0 台にしてから戻す"], "インスタンスの更新（instance refresh）は、正常な台数の割合を保ちながら順に置き換えます。", "AMI の更新を Auto Scaling 全体に反映するには？", "インスタンスの更新（instance refresh）。"],
+    ["res-38", "スケールインのたびに、ALB の後ろの EC2 で処理中のリクエストが途切れます。ターゲットグループの何を見直しますか。", ["登録解除の遅延の時間", "スティッキーセッションの期間", "ヘルスチェックのパス", "負荷分散のアルゴリズム"], "登録解除の遅延の間、ALB は新しいリクエストを送らず、処理中のものが終わるのを待ちます。", "ELB の登録解除の遅延とは？", "切り離す対象の、処理中のリクエストの完了を待つ時間。"],
+    ["res-39", "EC2 のメモリにログイン状態を持つため、スケールインで利用者がログアウトされます。根本的な解決策はどれですか。", ["セッションを ElastiCache に保存する", "ALB のスティッキーセッションを使う", "EC2 のインスタンスタイプを大きくする", "セッションを EC2 のローカルディスクに置く"], "状態を外部に置いてステートレスにすれば、どの EC2 が消えても続けられます。固定する方式では消えると失われます。", "Web サーバーをステートレスにするには？", "セッションを ElastiCache や DynamoDB など外部に置く。"],
+    ["res-40", "CloudFront のオリジンの S3 が 5xx エラーを返したとき、別リージョンの複製バケットから自動で配信したいです。何を設定しますか。", ["オリジングループ", "オリジンシールド", "地理的制限の許可リスト", "カスタムエラーページ"], "オリジングループにプライマリとセカンダリを設定すると、指定したエラーのときにセカンダリへ切り替えます。", "CloudFront でオリジンの障害に備えるには？", "オリジングループによるオリジンフェイルオーバー。"],
+    ["res-41", "新しい環境に、まず全体の 5% の利用者だけを DNS で振り分け、徐々に増やしたいです。どのルーティングを使いますか。", ["加重ルーティング", "シンプルルーティング", "レイテンシールーティング", "フェイルオーバールーティング"], "加重ルーティングは、レコードに付けた重みの割合で応答を分けるため、段階的な移行に向きます。", "少しずつ新環境へ移す Route 53 のルーティングは？", "加重ルーティング。"],
+    ["res-42", "法規制のため、利用者のいる国に応じて決まったリージョンのサイトへ案内したいです。Route 53 のどのルーティングを使いますか。", ["位置情報ルーティング", "レイテンシールーティング", "加重ルーティング", "複数値回答ルーティング"], "位置情報ルーティングは、国や大陸で応答を決めます。レイテンシーは速さで選ぶため、国と一致するとは限りません。", "位置情報とレイテンシーのルーティングの違いは？", "位置情報は利用者の場所、レイテンシーは応答の速さで選ぶ。"],
+    ["res-43", "ロードバランサーを使わず、DNS だけで正常な複数の Web サーバーの IP アドレスを返したいです。Route 53 のどれを使いますか。", ["複数値回答ルーティング", "シンプルルーティング", "フェイルオーバールーティング", "プライベートホストゾーン"], "複数値回答は、ヘルスチェックに合格した最大 8 件を返します。シンプルではヘルスチェックを付けられません。", "複数値回答ルーティングの特徴は？", "正常なレコードだけを最大 8 件返す。ELB の代わりではない。"],
+    ["res-44", "Web サーバー 5 台のうち 3 台以上が正常なら、そのサイトを正常とみなして DNS を切り替えたいです。Route 53 で何を使いますか。", ["算出したヘルスチェック", "文字列照合のヘルスチェック", "ヘルスチェックの反転設定", "レイテンシーグラフの表示"], "算出したヘルスチェック（calculated）は、複数のヘルスチェックをまとめ、正常な数で全体の状態を決めます。", "複数のヘルスチェックを 1 つにまとめるには？", "Route 53 の算出したヘルスチェック（calculated）。"],
+    ["res-45", "10 分前の誤った UPDATE で RDS のデータが壊れました。自動バックアップが有効な場合、直前の状態に戻すにはどうしますか。", ["特定時点の状態で新しい DB を復元する", "マルチ AZ のスタンバイに切り替える", "同期済みのリードレプリカを昇格させる", "DB インスタンスを再起動して巻き戻す"], "ポイントインタイムリカバリは新しい DB インスタンスを作ります。スタンバイやレプリカには誤りも複製されます。", "RDS のポイントインタイムリカバリの復元先は？", "新しい DB インスタンス。元の DB は上書きされない。"],
+    ["res-46", "RDS for PostgreSQL をリージョン障害に備えます。データの損失を数分程度に抑え、短時間で切り替えるにはどうしますか。", ["別リージョンのリードレプリカを昇格させる", "同じリージョンのマルチ AZ 配置に切り替える", "別リージョンに毎晩スナップショットをコピーする", "同じリージョンのリードレプリカを昇格させる"], "クロスリージョンのリードレプリカは常に変更を受け取り、災害時に昇格して書き込みを始められます。", "RDS をリージョン障害から守る方法は？", "クロスリージョンリードレプリカ。災害時に昇格する。"],
+    ["res-47", "RDS for MySQL で、自動フェイルオーバーに加え、待機側の 2 台を読み取りにも使いたいです。どの構成を選びますか。", ["マルチ AZ DB クラスター", "マルチ AZ DB インスタンス配置", "シングル AZ と手動スナップショット", "シングル AZ とストレージの自動拡張"], "マルチ AZ DB クラスターは、3 つの AZ に書き込み 1 台と読み取れる待機 2 台を置きます。", "マルチ AZ の DB インスタンスとクラスターの違いは？", "インスタンス配置の待機は読めない。クラスターの待機 2 台は読める。"],
+    ["res-48", "Aurora クラスターに書き込み用のインスタンスが 1 台だけあります。AZ の障害からの復旧を速めるにはどうしますか。", ["別の AZ に Aurora レプリカを追加する", "同じ AZ に Aurora レプリカを追加する", "自動バックアップの保持期間を延ばす", "書き込み用のインスタンスを大型にする"], "別の AZ にレプリカがあれば昇格するだけで済みます。なければインスタンスの作り直しになり、時間がかかります。", "Aurora のコンピュート側を高可用にするには？", "別の AZ に Aurora レプリカを置く。ストレージは標準で 3 AZ。"],
+    ["res-49", "Aurora MySQL で誤操作をしたとき、新しいクラスターを作らず数分で前の状態に戻せるようにしたいです。事前に何を有効にしますか。", ["バックトラック", "データベースのクローン", "Aurora レプリカの自動スケーリング", "Aurora グローバルデータベース"], "バックトラックはクラスターをその場で巻き戻します。ポイントインタイムリカバリは新しいクラスターを作ります。", "Aurora をその場で巻き戻す機能は？", "バックトラック（Aurora MySQL のみ）。"],
+    ["res-50", "DynamoDB の誤った書き込みに備え、過去 35 日以内の任意の秒の状態に復元できるようにしたいです。何を有効にしますか。", ["ポイントインタイムリカバリ", "グローバルテーブルのレプリカ", "TTL による項目の自動削除", "月 1 回のオンデマンドバックアップ"], "ポイントインタイムリカバリは継続的にバックアップします。グローバルテーブルには誤った書き込みも複製されます。", "DynamoDB を秒単位で過去に戻すには？", "ポイントインタイムリカバリ（最長 35 日、新しいテーブルに復元）。"],
+    ["res-51", "DynamoDB に注文が追加されたら、書き込み側のアプリを変えずに、すぐ通知処理を動かしたいです。どうしますか。", ["DynamoDB Streams から Lambda を起動する", "1 日 1 回の Lambda でテーブルを全件読む", "DAX を追加して通知の処理をまかせる", "グローバルセカンダリインデックスを追加する"], "DynamoDB Streams は項目の変更を順に記録し、Lambda がそれを読み取って処理できます。", "DynamoDB の変更をきっかけに処理するには？", "DynamoDB Streams + Lambda。"],
+    ["res-52", "S3 のクロスリージョンレプリケーションを設定しましたが、設定前からあるオブジェクトが複製されません。どうしますか。", ["S3 バッチレプリケーションを実行する", "S3 Transfer Acceleration を有効にする", "レプリケーションルールを無効にして戻す", "ライフサイクルルールで移行を設定する"], "ライブレプリケーションの対象は設定後のオブジェクトです。既存の分はバッチレプリケーションで複製します。", "S3 の既存のオブジェクトを複製するには？", "S3 バッチレプリケーション。"],
+    ["res-53", "2 つのリージョンの S3 バケットを 1 つのエンドポイントで使い、障害時はアプリを変えずに切り替えたいです。どれを使いますか。", ["S3 マルチリージョンアクセスポイント", "単一リージョンの S3 アクセスポイント", "S3 のゲートウェイ型エンドポイント", "片方のバケットの静的ウェブサイトの URL"], "グローバルな 1 つのエンドポイントで、フェイルオーバー制御によりアクティブなリージョンを切り替えられます。", "複数リージョンの S3 を 1 つの入口で使うには？", "S3 マルチリージョンアクセスポイント。"],
+    ["res-54", "EFS のファイルを、別リージョンに自動で継続的に複製し、災害時に使えるようにしたいです。最も手間が少ないのはどれですか。", ["EFS レプリケーション", "別 AZ のマウントターゲット", "EFS のライフサイクル管理", "EC2 の cron で動かす rsync"], "EFS レプリケーションは、別リージョンに読み取り専用の複製を作り、変更を自動で同期します。", "EFS のリージョン障害に備えるには？", "EFS レプリケーション。"],
+    ["res-55", "Active Directory の権限を使う Windows の共有フォルダーを、AZ の障害に耐える形で移行したいです。どれを使いますか。", ["FSx for Windows File Server のマルチ AZ 配置", "FSx for Windows File Server のシングル AZ 配置", "すべての AZ にマウントターゲットを置いた Amazon EFS", "1 台の Windows Server の EC2 に付けた EBS ボリューム"], "SMB と Active Directory に対応し、マルチ AZ 配置では別の AZ の待機側に自動で切り替わります。", "Windows の共有フォルダーの移行先は？", "FSx for Windows File Server（SMB・AD 対応）。"],
+    ["res-56", "Linux の NFS、Windows の SMB、iSCSI のブロックを、1 つのマネージドなファイルシステムでまかないたいです。どれを使いますか。", ["Amazon FSx for NetApp ONTAP", "Amazon FSx for Windows File Server", "Amazon FSx for Lustre", "Amazon Elastic File System"], "FSx for ONTAP は NFS・SMB・iSCSI に対応します。EFS は NFS、FSx for Windows は SMB が対象です。", "NFS・SMB・iSCSI を 1 つで使える FSx は？", "FSx for NetApp ONTAP。"],
+    ["res-57", "「障害時に失ってよいデータは最大 1 時間分まで」という要件は、どの指標で表しますか。", ["RPO（目標復旧時点）", "RTO（目標復旧時間）", "MTBF（平均故障間隔）", "SLA（サービスレベル契約）"], "RPO は失ってもよいデータの範囲、RTO は復旧までにかけてよい時間です。", "RPO と RTO の違いは？", "RPO はデータの損失量、RTO は停止時間の目標。"],
+    ["res-58", "社内システムの災害対策です。RTO と RPO はどちらも 24 時間でよく、費用を最も抑えたいです。どの方式を選びますか。", ["バックアップと復元", "パイロットライト", "ウォームスタンバイ", "マルチサイトアクティブ／アクティブ"], "別リージョンにバックアップだけを置き、災害時に環境を作ります。待機用の環境を動かさないため最も安い方式です。", "最も安い DR 方式と、その弱点は？", "バックアップと復元。RTO と RPO が長くなる。"],
+    ["res-59", "災害の直後から別リージョンで一部の通信を処理し、数分で全量に広げたいです。平常時の費用は本番の二重より抑えます。どの方式ですか。", ["ウォームスタンバイ", "パイロットライト", "バックアップと復元", "マルチサイトアクティブ／アクティブ"], "ウォームスタンバイは縮小した一式を常に動かし、災害時に拡張します。パイロットライトは起動するまで処理できません。", "ウォームスタンバイとは？", "縮小版の環境一式を別リージョンで常に動かす方式。"],
+    ["res-60", "リージョン障害でも停止時間をほぼゼロにしたいです。費用は問いません。どの災害対策を選びますか。", ["複数リージョンのアクティブ／アクティブ", "別リージョンでのウォームスタンバイ", "別リージョンでのパイロットライト", "別リージョンへの継続的なバックアップ"], "両方のリージョンが常に本番の通信を処理するため、片方が止まっても残りがすぐ引き受けます。", "RTO をほぼゼロにする DR 方式は？", "マルチサイトアクティブ／アクティブ。費用は最も高い。"],
+    ["res-61", "監査の要件で、AWS Backup のバックアップを保持期間が終わるまで管理者でも消せないようにします。どれを使いますか。", ["ボールトロックのコンプライアンスモード", "バックアップの削除を拒否する IAM ポリシー", "別リージョンへのバックアップのコピー", "バックアッププランへのタグの割り当て"], "コンプライアンスモードは猶予期間が過ぎるとロックを外せません。IAM ポリシーは管理者が変更できます。", "バックアップを誰にも消させないには？", "AWS Backup ボールトロック（コンプライアンスモード）。"],
+    ["res-62", "オンプレミスのサーバー群を AWS へ継続的に複製し、災害時に数分で起動したいです。待機費用は抑えます。どれを使いますか。", ["AWS Elastic Disaster Recovery", "AWS Database Migration Service", "AWS DataSync", "AWS Storage Gateway のテープゲートウェイ"], "ブロック単位で安価なステージング領域に複製し続け、災害時に EC2 として起動します。訓練もできます。", "サーバー丸ごとの DR を安く実現するには？", "AWS Elastic Disaster Recovery（継続的なブロック複製）。"],
+    ["res-63", "Direct Connect が 1 本あります。障害時は速度が落ちてもよいので、安く予備の経路を用意したいです。どうしますか。", ["Site-to-Site VPN を予備にする", "2 本目の Direct Connect を別の拠点に引く", "別のリージョンの VPC とピアリングする", "Direct Connect の帯域を上位に変更する"], "VPN はインターネット経由で短期間に安く用意でき、Direct Connect の障害時に経路を切り替えられます。", "Direct Connect の安い予備経路は？", "Site-to-Site VPN。"],
+    ["res-64", "基幹システムの Direct Connect で、1 つの接続拠点が丸ごと止まっても、残りの拠点で機器の冗長性を保ちたいです。どの構成ですか。", ["2 つの拠点で、それぞれ別の機器に 2 本ずつ接続する", "2 つの拠点で、それぞれ 1 本ずつ接続する", "1 つの拠点で、別々の機器に 2 本接続する", "1 つの拠点で、同じ機器の 4 本を LAG で束ねる"], "最大回復性モデルの構成です。拠点の障害と機器の障害が重なっても接続が残ります。", "Direct Connect の最大回復性モデルとは？", "2 つ以上の拠点で、それぞれ別々の機器に接続する構成。"],
+    ["res-65", "Site-to-Site VPN を使っていますが、社内側の VPN ルーターが 1 台で単一障害点です。どう改善しますか。", ["2 台目のルーターで VPN 接続を追加する", "同じルーターで使うトンネルを 1 本に減らす", "VPC に NAT ゲートウェイを追加する", "VPC のルートテーブルを 1 つにまとめる"], "VPN 接続の 2 本のトンネルは AWS 側の冗長化です。社内側の機器の故障には、2 台目のルーターで備えます。", "Site-to-Site VPN の社内側を冗長化するには？", "2 台目のカスタマーゲートウェイ機器で VPN 接続を追加する。"],
+    ["res-66", "社内のアプリが NFS で保存するファイルを S3 に置き、よく使うファイルは社内で速く読みたいです。どれを使いますか。", ["S3 File Gateway", "テープゲートウェイ", "AWS Transfer Family", "保管型ボリュームゲートウェイ"], "S3 File Gateway は NFS と SMB で書いたファイルを S3 のオブジェクトとして保存し、手元にキャッシュします。", "NFS / SMB で S3 を使うハイブリッドの仕組みは？", "Storage Gateway の S3 File Gateway。"],
+    ["res-67", "社内のサーバーが iSCSI で使う全データを手元で低遅延に保ち、AWS にもバックアップしたいです。どれを使いますか。", ["保管型ボリュームゲートウェイ", "キャッシュ型ボリュームゲートウェイ", "S3 File Gateway", "テープゲートウェイ"], "保管型は全データを社内に置き、非同期で AWS にバックアップします。キャッシュ型の手元のデータは一部だけです。", "ボリュームゲートウェイの保管型とキャッシュ型の違いは？", "保管型は全データが社内、キャッシュ型は主データが S3。"],
+    ["res-68", "社内の NFS サーバーの数十 TB のファイルを、整合性を検証しながらネットワーク経由で定期的に EFS へ移したいです。どれを使いますか。", ["AWS DataSync", "AWS Database Migration Service", "Amazon Data Firehose", "AWS Transform MGN"], "DataSync は差分の転送、スケジュール、暗号化、整合性の検証を自動で行います。", "ファイルを速く確実に AWS へ転送するサービスは？", "AWS DataSync。"],
+    ["res-69", "災害時に、VPC や EC2 の構成を別リージョンで手作業なしに同じ形で作り直したいです。どれで準備しますか。", ["AWS CloudFormation", "AWS CloudTrail", "AWS Trusted Advisor", "Amazon CloudWatch ダッシュボード"], "インフラをテンプレートのコードにしておけば、同じ構成を何度でも作れ、手作業の差異もなくせます。", "DR でインフラをコード化する利点は？", "同じ環境を別リージョンに速く正確に再現できる。"],
+    ["res-70", "RDS for MySQL のメジャーバージョンを上げます。事前に検証でき、切り替えの停止を短くしたいです。どれを使いますか。", ["RDS ブルー／グリーンデプロイ", "本番インスタンスの直接アップグレード", "スナップショットからの復元後の手動切り替え", "マルチ AZ 配置の手動フェイルオーバー"], "本番と同期するグリーン環境を先に更新して検証でき、切り替えも短時間で終わります。", "RDS の大きな変更を安全に行うには？", "ブルー／グリーンデプロイ。検証してから切り替える。"]
+  ];
+
+  // src/infrastructure/questions/secure.js
+  var secure_default = [
+    ["sec-01", "EC2 上のアプリが S3 バケットのファイルを読み取ります。認証情報の漏えいを防ぐ最も安全な方法はどれですか。", ["必要な権限だけの IAM ロールを EC2 に付ける", "IAM ユーザーのアクセスキーを環境変数に保存する", "アクセスキーを暗号化して AMI の中に含めておく", "バケットを公開し、推測しにくい名前を付けておく"], "IAM ロールなら一時的な認証情報が自動で更新され、長期のアクセスキーを置かずに済みます。", "EC2 から AWS サービスを安全に呼ぶには？", "IAM ロール（インスタンスプロファイル）。一時的な認証情報が自動で更新される。"],
+    ["sec-02", "プライベートサブネットの EC2 から、インターネットを通さず追加料金なしで S3 にアクセスしたいです。どれを使いますか。", ["S3 のゲートウェイ型 VPC エンドポイント", "パブリックサブネットに置いた NAT ゲートウェイ", "S3 のインターフェイス型 VPC エンドポイント", "VPC に付けたインターネットゲートウェイ"], "S3 と DynamoDB のゲートウェイ型エンドポイントは無料で、ルートテーブルに経路を足すだけで使えます。", "ゲートウェイ型 VPC エンドポイントが使える 2 つのサービスは？", "S3 と DynamoDB。料金は無料。"],
+    ["sec-03", "RDS のパスワードを安全に保管し、定期的な自動ローテーションもしたいです。運用の手間が最も少ないのはどれですか。", ["AWS Secrets Manager に保存して自動更新を有効にする", "S3 に暗号化して保存し、担当者が毎月手作業で書き換える", "Lambda の環境変数に保存し、デプロイのたびに更新する", "Systems Manager Parameter Store の標準機能だけで更新する"], "Secrets Manager は RDS のパスワードの自動ローテーションに対応しています。Parameter Store には組み込みのローテーション機能がありません。", "Secrets Manager と Parameter Store の大きな違いは？", "Secrets Manager には自動ローテーションがある。Parameter Store には組み込みではない。"],
+    ["sec-04", "Web アプリを SQL インジェクションとクロスサイトスクリプティングから守りたいです。ALB の前段で使うサービスはどれですか。", ["AWS WAF", "AWS Shield Standard", "Amazon GuardDuty", "Amazon Inspector"], "AWS WAF は HTTP リクエストの中身を見て、SQL インジェクションや XSS をブロックします。Shield は DDoS 対策です。", "WAF と Shield の役割の違いは？", "WAF は L7 のリクエスト検査（SQLi・XSS など）、Shield は DDoS 対策。"],
+    ["sec-05", "複数の AWS アカウントで、特定のリージョン以外の利用を一括で禁止したいです。どれを使いますか。", ["AWS Organizations のサービスコントロールポリシー", "各アカウントの管理者が作る IAM グループのポリシー", "AWS Config のマネージドルールによる定期的な評価", "AWS CloudTrail の組織の証跡とメールでの通知設定"], "SCP は組織内のアカウントで使える権限の上限を決めます。メンバーアカウントの管理者も超えられません。", "SCP は権限を与える？", "与えない。アカウントで使える権限の「上限」を決めるだけ。"],
+    ["sec-06", "S3 の暗号化キーの利用記録を監査し、キーへのアクセスも自社で制御したいです。適切な暗号化はどれですか。", ["カスタマーマネージドキーを使う SSE-KMS", "S3 が管理するキーを使う SSE-S3", "暗号化せずバケットポリシーで制限する方法", "転送時の TLS による暗号化だけを使う方法"], "カスタマーマネージドキーならキーポリシーで利用者を制御でき、使用履歴は CloudTrail に残ります。", "SSE-S3 と SSE-KMS の使い分けは？", "キーの利用監査やアクセス制御が必要なら SSE-KMS、不要なら SSE-S3。"],
+    ["sec-07", "S3 に置いた有料動画を、購入者にだけ期限付きで CloudFront から配信したいです。多数のファイルをまとめて許可するにはどれを使いますか。", ["CloudFront の署名付き Cookie", "S3 の静的ウェブサイトホスティング", "CloudFront の地理的制限の機能", "S3 のバージョニングと MFA Delete"], "複数ファイルへのアクセスをまとめて許可するなら署名付き Cookie、1 ファイル単位なら署名付き URL が向いています。", "署名付き URL と署名付き Cookie の使い分けは？", "1 ファイルなら URL、多数のファイルなら Cookie。"],
+    ["sec-08", "モバイルアプリの利用者に、サインアップとサインインの機能を提供します。SNS ログインにも対応する最も簡単な方法はどれですか。", ["Amazon Cognito ユーザープール", "利用者ごとに作る IAM ユーザー", "AWS IAM Identity Center のグループ", "AWS Directory Service の AD Connector"], "Cognito ユーザープールはアプリ利用者の認証を提供し、Google などの外部 ID にも対応します。", "Cognito のユーザープールと ID プールの違いは？", "ユーザープールは認証、ID プールは AWS の一時的な認証情報の発行。"],
+    ["sec-09", "特定の IP アドレスからの通信を、サブネット単位で明示的に拒否したいです。どれを使いますか。", ["ネットワーク ACL の拒否ルール", "セキュリティグループの拒否ルール", "ルートテーブルの優先度の低い経路", "IAM ポリシーの Deny ステートメント"], "セキュリティグループには許可ルールしかありません。拒否を書けるのはネットワーク ACL です。", "セキュリティグループとネットワーク ACL の違いは？", "SG はステートフルで許可のみ。NACL はステートレスで許可と拒否。"],
+    ["sec-10", "AWS アカウント内の不審な API 呼び出しや通信を、ログの分析によって継続的に検出したいです。どれを使いますか。", ["Amazon GuardDuty", "Amazon Macie", "AWS Trusted Advisor", "AWS Artifact"], "GuardDuty は CloudTrail、VPC フローログ、DNS ログなどを分析して脅威を検出します。", "GuardDuty・Inspector・Macie はそれぞれ何を見つける？", "GuardDuty は脅威、Inspector は脆弱性、Macie は S3 の機密データ。"],
+    ["sec-11", "S3 に保存された大量のファイルから、個人情報を含むものを自動で見つけたいです。どれを使いますか。", ["Amazon Macie", "Amazon Inspector", "AWS Security Hub", "Amazon Detective"], "Macie は機械学習とパターン照合で、S3 内の個人情報などの機密データを検出します。", "S3 の個人情報を見つけるサービスは？", "Amazon Macie。"],
+    ["sec-12", "別の AWS アカウントの担当者に、自社アカウントの S3 を読ませたいです。最も安全な方法はどれですか。", ["相手が引き受けられる IAM ロールを自社側に作る", "自社に IAM ユーザーを作りパスワードを送る", "自社のルートユーザーのアクセスキーを共有する", "対象のバケットをすべての人に公開して知らせる"], "クロスアカウントのロールなら、一時的な認証情報で必要な権限だけを渡せます。", "別アカウントにアクセスを渡す基本の方法は？", "IAM ロールを作り、相手に AssumeRole してもらう。"],
+    ["sec-13", "規制対応のため、S3 のログを 7 年間、ルートユーザーでも削除できないように保管します。どれを使いますか。", ["S3 Object Lock のコンプライアンスモード", "S3 Object Lock のガバナンスモード", "S3 バージョニングとライフサイクルの設定", "S3 のバケットポリシーによる削除の拒否"], "コンプライアンスモードでは、保持期間中はルートユーザーでも削除や期間の短縮ができません。", "Object Lock の 2 つのモードの違いは？", "ガバナンスは特別な権限で解除可。コンプライアンスは誰も解除できない。"],
+    ["sec-14", "社内の既存 ID を使い、従業員が複数の AWS アカウントに一度のログインで入れるようにしたいです。どれを使いますか。", ["AWS IAM Identity Center", "Amazon Cognito ID プール", "AWS Resource Access Manager", "AWS Secrets Manager"], "IAM Identity Center は、外部の ID プロバイダーと連携し、複数アカウントへのシングルサインオンを提供します。", "従業員向けとアプリ利用者向けの認証サービスは？", "従業員は IAM Identity Center、アプリ利用者は Cognito。"],
+    ["sec-15", "プライベートサブネットの EC2 に、踏み台サーバーも SSH ポートの開放もなしで接続したいです。どれを使いますか。", ["Systems Manager の Session Manager", "Elastic IP を付けた NAT ゲートウェイ", "VPC ピアリングとセキュリティグループ", "EC2 のキーペアを配布する S3 バケット"], "Session Manager はインバウンドのポートを開けずに接続でき、操作履歴も残せます。", "SSH ポートを開けずに EC2 へ入るには？", "Systems Manager の Session Manager。"],
+    ["sec-16", "CloudFront 経由のときだけ S3 のファイルを見せ、S3 への直接アクセスは防ぎたいです。どれを設定しますか。", ["オリジンアクセスコントロール（OAC）", "S3 の静的ウェブサイトエンドポイント", "S3 の Transfer Acceleration", "CloudFront のオリジンフェイルオーバー"], "OAC を設定し、バケットポリシーで対象のディストリビューションだけを許可します。", "S3 を CloudFront 経由に限定する仕組みは？", "OAC（オリジンアクセスコントロール）とバケットポリシー。"],
+    ["sec-17", "暗号化されていない既存の RDS インスタンスを暗号化したいです。どうすればよいですか。", ["スナップショットを暗号化コピーして復元する", "稼働中のまま設定画面で暗号化を有効にする", "セキュリティグループで TLS の通信だけを許可する", "停止して EBS のデフォルトの暗号化を有効にする"], "既存の RDS の設定を変えて暗号化することはできません。暗号化したコピーから新しいインスタンスを作ります。", "既存の RDS を暗号化する手順は？", "スナップショットを暗号化コピーして復元。暗号化したレプリカの昇格やブルー／グリーンデプロイでも可能。"],
+    ["sec-18", "ALB で HTTPS を使うため、証明書を無料で発行し自動更新したいです。どれを使いますか。", ["AWS Certificate Manager のパブリック証明書", "AWS Private CA で発行する組織内の証明書", "IAM に毎年手作業で登録する外部の証明書", "AWS CloudHSM で自作した自己署名の証明書"], "ACM のパブリック証明書は無料で、DNS 検証なら自動で更新されます。", "ALB や CloudFront の無料の TLS 証明書は？", "AWS Certificate Manager（ACM）。DNS 検証なら自動更新。"],
+    ["sec-19", "誰がいつどの API を呼び出したかを、アカウント全体で記録したいです。どれを使いますか。", ["AWS CloudTrail", "Amazon CloudWatch メトリクス", "VPC フローログ", "AWS X-Ray"], "CloudTrail は API 呼び出しの履歴を記録します。CloudWatch は性能の監視、フローログは通信の記録です。", "CloudTrail・CloudWatch・Config の役割は？", "CloudTrail は操作の履歴、CloudWatch は性能の監視、Config は設定の変化。"],
+    ["sec-20", "Web 層の EC2 からだけ DB に接続させたいです。EC2 の台数は自動で増減します。DB のセキュリティグループの送信元には何を指定しますか。", ["Web 層のセキュリティグループ", "VPC 全体の CIDR ブロック", "現在の EC2 の IP アドレスの一覧", "インターネットゲートウェイの ID"], "送信元にセキュリティグループを指定すれば、台数や IP が変わっても設定を直す必要がありません。", "Auto Scaling する Web 層からだけ DB を許可するには？", "DB の SG の送信元に、Web 層の SG を指定する。"]
+  ];
+
+  // src/infrastructure/questions/secure-more.js
+  var secure_more_default = [
+    ["sec-21", "IAM ユーザーのポリシーは S3 の読み取りを許可し、バケットポリシーは同じユーザーの読み取りを明示的に拒否しています。結果はどうなりますか。", ["明示的な拒否が優先され、読み取れない", "IAM 側の許可が優先され、読み取れる", "後から設定したポリシーの内容が優先される", "範囲がより具体的なポリシーの内容が優先される"], "評価対象のどれか 1 つのポリシーに明示的な Deny があれば、ほかに Allow があっても拒否されます。", "Allow と明示的な Deny が両方あるとどうなる？", "Deny が必ず勝つ。何も書かれていない場合も暗黙的に拒否。"],
+    ["sec-22", "開発者に IAM ロールの作成を任せますが、作ったロールが決めた範囲を超える権限を持つことは防ぎたいです。どうしますか。", ["ロール作成時にアクセス許可の境界の設定を必須にする", "開発者に AdministratorAccess を渡し、操作を記録する", "開発者の IAM ユーザーを専用の IAM グループにまとめる", "ロールの最大セッション時間をできるだけ短く設定する"], "アクセス許可の境界は、ロールやユーザーが持てる権限の上限です。境界なしの作成を条件で拒否すれば、権限昇格を防げます。", "アクセス許可の境界（permissions boundary）とは？", "IAM ユーザーやロールが持てる権限の上限。権限そのものは与えない。"],
+    ["sec-23", "外部の監視サービス会社に、自社アカウントのロールを引き受けさせます。「混乱した代理」問題を防ぐために何を設定しますか。", ["ロールの信頼ポリシーの条件に外部 ID を指定する", "ロールのセッション名に監視サービス会社の名前を付ける", "相手専用の IAM ユーザーを作り、アクセスキーを渡す", "ロールに付けたポリシーを読み取り専用に絞り込む"], "顧客ごとに異なる外部 ID を条件にすると、他の顧客が同じ会社を介して自社のロールを使うことを防げます。", "外部 ID（ExternalId）は何のために使う？", "第三者にロールを渡すときの「混乱した代理」問題を防ぐため。"],
+    ["sec-24", "プロジェクトが頻繁に増えます。ポリシーを追加せずに、各担当者が自分のプロジェクトの EC2 だけを操作できるようにするには、どうしますか。", ["タグの一致を条件にする属性ベースのアクセス制御", "プロジェクトごとに作る IAM グループとポリシー", "起動した EC2 の ID を列挙した管理ポリシーの更新", "プロジェクトごとに分けたサブネットとネットワーク ACL"], "プリンシパルとリソースのタグを比べる ABAC なら、プロジェクトが増えてもタグ付けだけで済み、ポリシーは変わりません。", "ABAC とは？", "タグなどの属性の一致で許可を決める方式。対象が増えてもポリシーを増やさずに済む。"],
+    ["sec-25", "AWS Organizations の全アカウントにだけ S3 バケットの読み取りを許可します。アカウントは今後も増えます。手間が最も少ない方法はどれですか。", ["バケットポリシーの条件に aws:PrincipalOrgID を指定する", "バケットポリシーに全アカウントの ID を列挙して更新する", "各アカウントに同じ内容のバケットを作り、毎日複製する", "読み取りを許可する SCP を組織のルートにアタッチする"], "aws:PrincipalOrgID を条件にすれば、組織に加わったアカウントも自動で対象になります。SCP は権限を与えません。", "組織内のアカウントだけにリソースを許可する条件キーは？", "aws:PrincipalOrgID。"],
+    ["sec-26", "GitHub Actions から AWS へデプロイします。長期のアクセスキーを GitHub に保存したくありません。どうしますか。", ["OIDC の ID プロバイダーを登録し、ロールを引き受けさせる", "IAM ユーザーのアクセスキーを暗号化してリポジトリに置く", "ルートユーザーに MFA を設定し、その認証情報を使わせる", "Cognito ユーザープールに GitHub の利用者を登録しておく"], "OIDC のトークンを STS で一時的な認証情報と交換できるため、長期のキーを保存せずに済みます。", "外部の CI からアクセスキーなしで AWS を使うには？", "OIDC フェデレーション（AssumeRoleWithWebIdentity）。"],
+    ["sec-27", "自社の認証局の証明書を持つオンプレミスのサーバーから、一時的な認証情報で AWS を呼び出したいです。どれを使いますか。", ["IAM Roles Anywhere", "EC2 インスタンスプロファイル", "IAM Identity Center", "AWS Directory Service"], "Roles Anywhere は、登録した認証局の X.509 証明書を使い、AWS の外のサーバーに一時的な認証情報を渡します。", "AWS の外のサーバーが証明書で IAM ロールを使う仕組みは？", "IAM Roles Anywhere。"],
+    ["sec-28", "組織のルートに、特定のサービスを拒否する SCP をアタッチしました。この SCP の影響を受けないのはどれですか。", ["管理アカウントのユーザーとロール", "メンバーアカウントのルートユーザー", "メンバーアカウントの管理者のロール", "後から組織に加わったメンバーアカウント"], "SCP は管理アカウントには効きません。そのため、管理アカウントでは通常のワークロードを動かさないことが推奨されます。", "SCP が効かないアカウントは？", "管理アカウント。メンバーアカウントではルートユーザーにも効く。"],
+    ["sec-29", "これから多数の AWS アカウントを使い始めます。推奨構成のマルチアカウント環境を、ガードレール付きで最も手軽に用意できるのはどれですか。", ["AWS Control Tower のランディングゾーン", "AWS CloudFormation の自作テンプレート", "AWS Trusted Advisor の組織ビュー", "AWS Systems Manager のインベントリ"], "Control Tower は、ログの集約やコントロール（ガードレール）を含むマルチアカウント環境を自動で構築します。", "Control Tower は何をしてくれる？", "ガードレール付きのマルチアカウント環境（ランディングゾーン）を構築・管理する。"],
+    ["sec-30", "ネットワーク担当が 1 つの VPC を管理し、同じ組織の他のアカウントにはそのサブネット内に EC2 を起動させたいです。どれを使いますか。", ["AWS Resource Access Manager でサブネットを共有する", "VPC ピアリングで各アカウントの VPC と接続する", "Transit Gateway で各アカウントの VPC をつなぐ", "サブネットの ID を許可したバケットポリシーを配る"], "RAM でサブネットを共有すると、VPC の管理は所有者に集約したまま、他のアカウントがリソースを配置できます。", "VPC のサブネットを他のアカウントと共有するには？", "AWS Resource Access Manager（RAM）。"],
+    ["sec-31", "各アカウントのバケットポリシーの内容にかかわらず、組織外のプリンシパルによる S3 へのアクセスを組織全体で防ぎたいです。どれを使いますか。", ["リソースコントロールポリシー（RCP）", "サービスコントロールポリシー（SCP）", "IAM のアクセス許可の境界", "AWS Config の組織ルール"], "RCP は組織内のリソースへのアクセスの上限を決めるため、外部のプリンシパルにも効きます。SCP は組織内のプリンシパルが対象です。", "SCP と RCP の違いは？", "SCP は組織内のプリンシパルの上限、RCP は組織内のリソースへのアクセスの上限。"],
+    ["sec-32", "多数のメンバーアカウントで、ルートユーザーのパスワードやアクセスキーをなくし、ルートの管理を集約したいです。どれを使いますか。", ["IAM のルートアクセスの一元管理", "IAM の認証情報レポートの定期取得", "IAM のパスワードポリシーの統一", "IAM Identity Center の許可セット"], "ルートアクセスの一元管理を使うと、メンバーアカウントのルート認証情報を削除でき、必要なルート操作は中央から短時間だけ行えます。", "メンバーアカウントのルート認証情報をなくすには？", "IAM のルートアクセスの一元管理（centralized root access）。"],
+    ["sec-33", "S3 バケットや IAM ロールのうち、アカウントの外部と共有されているものを継続的に見つけたいです。どれを使いますか。", ["IAM Access Analyzer の外部アクセスの分析", "IAM のアクセスアドバイザーの最終利用日時", "Amazon Inspector のネットワーク到達性", "AWS Compute Optimizer の推奨事項"], "Access Analyzer は、リソースのポリシーを分析し、信頼ゾーンの外からアクセスできるリソースを検出します。", "外部と共有されているリソースを見つける IAM の機能は？", "IAM Access Analyzer。"],
+    ["sec-34", "広い権限で動いているロールを、実際に使った操作だけの最小権限に絞りたいです。手間が最も少ない方法はどれですか。", ["IAM Access Analyzer で操作履歴からポリシーを生成する", "全権限を外し、エラーが出るたびに 1 つずつ追加していく", "AWS 管理ポリシーの PowerUserAccess に付け替えておく", "VPC フローログを Athena で集計し、ポリシーを手で書く"], "Access Analyzer は、CloudTrail の履歴をもとに、使われた操作を含むポリシーのひな形を生成できます。", "利用実績から最小権限のポリシーを作るには？", "IAM Access Analyzer のポリシー生成（CloudTrail の履歴を使う）。"],
+    ["sec-35", "開発者が IAM ロールを付けて EC2 を起動すると、権限エラーになります。ロールなしなら起動できます。開発者に足りない権限はどれですか。", ["iam:PassRole", "sts:AssumeRole", "iam:CreateRole", "sts:GetSessionToken"], "サービスにロールを渡すには iam:PassRole が必要です。対象のロールを絞れば、強い権限のロールを渡すことも防げます。", "AWS サービスにロールを渡すときに必要な権限は？", "iam:PassRole。渡せるロールを Resource で絞る。"],
+    ["sec-36", "EC2 上の Web アプリの SSRF 脆弱性を突かれ、ロールの認証情報を盗まれることを防ぎたいです。有効な設定はどれですか。", ["インスタンスメタデータで IMDSv2 を必須にする", "インスタンスの詳細モニタリングを有効にする", "インスタンスの終了保護を有効にしておく", "インスタンスのルートボリュームを暗号化する"], "IMDSv2 は PUT で取得したトークンを必要とするため、単純な GET を送らせるだけの SSRF では認証情報を取れません。", "IMDSv2 は IMDSv1 と何が違う？", "セッショントークンが必要。SSRF による認証情報の窃取を防ぎやすい。"],
+    ["sec-37", "Lambda から RDS for MySQL に接続します。DB のパスワードを保存せず、短時間だけ有効なトークンで認証したいです。どうしますか。", ["IAM データベース認証を有効にする", "マスターパスワードを毎日変更する", "DB のサブネットグループを分割する", "保管時の暗号化を KMS で有効にする"], "IAM データベース認証では、IAM の権限で作った短時間有効なトークンをパスワードの代わりに使います。", "RDS にパスワードなしで接続する方法は？", "IAM データベース認証。短時間有効なトークンを使う。"],
+    ["sec-38", "ECS on Fargate で動く複数のサービスに、それぞれ別の AWS 権限をアプリ用に与えたいです。どれを設定しますか。", ["サービスごとのタスク定義のタスクロール", "全サービス共通のタスク実行ロール", "クラスターに付けるインスタンスプロファイル", "コンテナイメージに埋め込むアクセスキー"], "タスクロールはコンテナ内のアプリが使う権限です。タスク実行ロールは、イメージの取得やログ送信など ECS 側の処理に使われます。", "ECS のタスクロールとタスク実行ロールの違いは？", "タスクロールはアプリ用、実行ロールはイメージ取得やログ送信用。"],
+    ["sec-39", "オンプレミスの Active Directory の認証を WorkSpaces で使います。AWS 側に新しいディレクトリもユーザー情報の複製も持ちたくありません。どれを使いますか。", ["AD Connector", "AWS Managed Microsoft AD", "AWS Private CA", "Amazon Cognito ユーザープール"], "AD Connector は、認証の要求をオンプレミスの AD に中継するだけで、ユーザー情報をクラウドに保存しません。", "AD Connector と AWS Managed Microsoft AD の違いは？", "AD Connector は既存 AD への中継役。Managed Microsoft AD は AWS 上の本物の AD。"],
+    ["sec-40", "アプリ側で数 GB のファイルを暗号化します。KMS のキーで守りつつ、ファイル本体を KMS に送らない方法はどれですか。", ["データキーで暗号化し、そのキーを KMS で暗号化する", "ファイル全体を KMS の Encrypt API に渡して暗号化する", "KMS キーをエクスポートし、アプリの設定に保存する", "ファイルのハッシュ値を求め、KMS キーで署名しておく"], "これをエンベロープ暗号化と呼びます。KMS の Encrypt API は小さなデータ用なので、大きなデータはデータキーで暗号化します。", "エンベロープ暗号化とは？", "データをデータキーで暗号化し、そのデータキーを KMS キーで暗号化する方式。"],
+    ["sec-41", "アプリがクライアント側で暗号化したデータを別リージョンに複製します。複製先でも、再暗号化や元のリージョンの呼び出しなしに復号したいです。どれを使いますか。", ["KMS のマルチリージョンキー", "KMS の AWS マネージドキー", "KMS の自動キーローテーション", "KMS キーのエイリアス"], "マルチリージョンキーは、同じキー ID とキーマテリアルを複数リージョンに持つため、どのリージョンでも復号できます。", "別リージョンでそのまま復号できる KMS キーは？", "マルチリージョンキー。"],
+    ["sec-42", "暗号化された EBS スナップショットを別アカウントに共有したいのに、AWS マネージドキーで暗号化されていて共有できません。どうしますか。", ["カスタマーマネージドキーでコピーし、キーの利用も許可する", "AWS マネージドキーのキーポリシーに相手の ID を追加する", "スナップショットを公開設定に変え、相手に ID を知らせる", "相手のアカウントに同じ名前の AWS マネージドキーを作る"], "AWS マネージドキーは別アカウントに許可できません。カスタマーマネージドキーでコピーし、キーの利用も相手に許可します。", "暗号化スナップショットを別アカウントに共有する条件は？", "カスタマーマネージドキーを使い、相手にキーの利用も許可する。"],
+    ["sec-43", "使用中の KMS カスタマーマネージドキーの削除を誤って予約しました。まだ待機期間中です。データを復号できる状態に戻すには、どうしますか。", ["削除の予約を取り消し、キーを有効にする", "同じエイリアスで新しいキーを作成する", "CloudTrail の履歴からキーを復元する", "キーの自動ローテーションを有効にする"], "待機期間中なら取り消せます。取り消した直後のキーは無効なので、有効化が必要です。期間が過ぎると復号できなくなります。", "KMS キーに削除の待機期間があるのはなぜ？", "削除すると暗号化データを二度と復号できないため。期間中なら取り消せる。"],
+    ["sec-44", "規制により、専有のハードウェアで暗号化キーを管理し、PKCS #11 で業務アプリから直接使う必要があります。どれを使いますか。", ["AWS CloudHSM", "AWS KMS", "AWS Secrets Manager", "AWS Certificate Manager"], "CloudHSM は、自社だけが使う専有の HSM を提供し、PKCS #11 などの標準 API に対応します。", "CloudHSM を選ぶのはどんなとき？", "専有の HSM や PKCS #11 などの標準 API が必要なとき。"],
+    ["sec-45", "SSE-KMS を使う S3 バケットへのアクセスが非常に多く、KMS のリクエスト料金が増えています。暗号化方式を変えずに抑えるには、どうしますか。", ["S3 バケットキーを有効にする", "S3 バージョニングを停止する", "KMS キーを毎月ローテーションする", "S3 Transfer Acceleration を使う"], "S3 バケットキーは、バケット単位の短期間のキーを使い、S3 から KMS への呼び出しを減らします。", "SSE-KMS の KMS リクエスト料金を減らす設定は？", "S3 バケットキー。"],
+    ["sec-46", "あるリージョンで今後作る EBS ボリュームが、必ず暗号化されるようにしたいです。運用の手間が最も少ないのはどれですか。", ["EBS のデフォルトの暗号化を有効にする", "作成のたびに担当者が暗号化を選択する", "AWS Config で未暗号化のものを通知する", "Lambda で毎晩、暗号化コピーに置き換える"], "EBS のデフォルトの暗号化はリージョンごとの設定で、有効にすると新しいボリュームが自動で暗号化されます。", "新しい EBS ボリュームを必ず暗号化するには？", "EBS のデフォルトの暗号化を有効にする。リージョンごとの設定。"],
+    ["sec-47", "東京リージョンの ALB をオリジンにした CloudFront に、独自ドメインの ACM 証明書を設定します。閲覧者向けの証明書はどこに用意しますか。", ["バージニア北部リージョンの ACM", "東京リージョンの ACM だけ", "利用者に最も近いリージョンの ACM", "オリジンの ALB と同じ VPC の中"], "CloudFront で閲覧者向けに使う ACM 証明書は、バージニア北部（us-east-1）で発行またはインポートする必要があります。", "CloudFront 用の ACM 証明書を置くリージョンは？", "バージニア北部（us-east-1）。"],
+    ["sec-48", "社内のマイクロサービス同士の相互 TLS 用に、社外には公開しない証明書を多数発行し、失効も管理したいです。どれを使いますか。", ["AWS Private CA", "ACM のパブリック証明書", "AWS Signer", "CloudFront のデフォルトの証明書"], "AWS Private CA は、組織内だけで信頼されるプライベート認証局を提供し、証明書の発行と失効を管理します。", "社内専用の証明書を発行するマネージド認証局は？", "AWS Private CA。"],
+    ["sec-49", "外部の認証局で取得した証明書を ACM にインポートし、ALB で使っています。期限切れによる停止を防ぐには、どうしますか。", ["EventBridge の期限の通知を受けて、再インポートする", "ACM のマネージド更新に任せ、特に何も設定しない", "証明書の秘密鍵を KMS キーで毎年ローテーションする", "ALB のリスナーを TLS の新しいポリシーに切り替える"], "ACM はインポートした証明書を自動更新しません。期限が近いという通知を受け取り、新しい証明書を入れ直します。", "ACM にインポートした証明書は自動更新される？", "されない。期限前に新しい証明書を再インポートする。"],
+    ["sec-50", "別アカウントの Lambda に Secrets Manager のシークレットを読ませます。Lambda 側の IAM 権限は設定済みです。シークレットの所有側で必要なことはどれですか。", ["リソースポリシーとカスタマーマネージドキーの両方で許可する", "リソースポリシーだけで許可し、キーは AWS マネージドのままにする", "シークレットを S3 バケットに書き出し、読み取りを許可する", "シークレットの自動ローテーションを有効にし、間隔を短くする"], "別アカウントからの復号には KMS キーの許可も必要です。AWS マネージドキーは別アカウントに許可できません。", "シークレットを別アカウントに読ませるのに必要な許可は？", "シークレットのリソースポリシー、KMS キーポリシー、呼び出し側の IAM の 3 つ。"],
+    ["sec-51", "変更がほとんどない API キーを暗号化して保存します。自動ローテーションは不要で、費用を最も抑えたいです。どれを使いますか。", ["Parameter Store の SecureString", "Secrets Manager のシークレット", "CloudHSM クラスターのキー", "Parameter Store の String"], "SecureString は KMS で暗号化され、標準のパラメータなら保存料金がかかりません。String は暗号化されません。", "ローテーション不要の秘密情報を安く保存するには？", "Parameter Store の SecureString（標準パラメータ）。"],
+    ["sec-52", "カスタムのネットワーク ACL で受信の 443 だけを許可し、送信は許可していません。外部のクライアントが Web サーバーに接続できません。何を追加しますか。", ["エフェメラルポート宛ての送信の許可", "443 番ポート宛ての送信の許可", "エフェメラルポート宛ての受信の許可", "セキュリティグループの送信の許可"], "ネットワーク ACL はステートレスなので、クライアントのエフェメラルポートへ返る応答も、送信ルールで許可が必要です。", "NACL で応答の通信にも許可が必要なのはなぜ？", "ステートレスだから。応答はエフェメラルポート宛てに返る。"],
+    ["sec-53", "VPC の EC2 は S3 のゲートウェイエンドポイントを使います。侵害された EC2 が、社外の人のバケットへデータを持ち出すことを防ぐには、どうしますか。", ["エンドポイントポリシーで自社のバケットだけを許可する", "自社のバケットポリシーで VPC エンドポイントを必須にする", "自社のバケットでブロックパブリックアクセスを有効にする", "自社のバケットのデフォルトの暗号化を SSE-KMS に変える"], "エンドポイントポリシーで宛先のバケットを絞れば、社外のバケットへの書き込みを防げます。自社バケット側の設定では防げません。", "VPC エンドポイント経由で使えるバケットを絞るには？", "エンドポイントポリシーで許可するバケットを指定する。"],
+    ["sec-54", "オンプレミスから Direct Connect のプライベート VIF と VPC を通り、プライベート IP で S3 に接続したいです。どれを使いますか。", ["S3 のインターフェイス型エンドポイント", "S3 のゲートウェイ型エンドポイント", "VPC の NAT ゲートウェイ", "S3 Transfer Acceleration"], "ゲートウェイ型は VPC の外からは使えません。インターフェイス型は VPC 内のプライベート IP を持ち、オンプレミスからも届きます。", "オンプレミスからプライベートに S3 を使うエンドポイントは？", "インターフェイス型。ゲートウェイ型は VPC 内からしか使えない。"],
+    ["sec-55", "自社の API を、多数の顧客の VPC にインターネットを通さず提供します。顧客の CIDR は自社と重複することがあります。どれを使いますか。", ["NLB と AWS PrivateLink のエンドポイントサービス", "顧客の VPC ごとに作成する VPC ピアリング接続", "全顧客の VPC をアタッチした Transit Gateway", "インターネット向け ALB とセキュリティグループ"], "PrivateLink は、顧客の VPC 内のエンドポイントからサービスだけを公開する仕組みで、CIDR が重複していても使えます。", "CIDR が重複する VPC にサービスだけを公開するには？", "AWS PrivateLink（NLB とエンドポイントサービス）。"],
+    ["sec-56", "ALB のログインページに、同じ IP アドレスから短時間に大量のリクエストが届きます。しきい値を超えた送信元を自動でブロックするには、どうしますか。", ["AWS WAF のレートベースのルール", "AWS WAF の地理的一致のルール", "ネットワーク ACL の拒否ルール", "ALB のスティッキーセッション"], "レートベースのルールは、送信元 IP などの単位でリクエスト数を数え、しきい値を超えている間だけブロックします。", "同じ IP からの大量リクエストを自動で止める WAF の機能は？", "レートベースのルール。"],
+    ["sec-57", "大規模な DDoS 攻撃に備え、専門チームの支援と、攻撃でスケールした分の料金の保護を受けたいです。どれを使いますか。", ["AWS Shield Advanced", "AWS Shield Standard", "AWS Network Firewall", "Amazon GuardDuty"], "Shield Advanced では、所定のサポートプランと合わせて Shield Response Team の支援を受けられ、DDoS による料金増の保護もあります。", "Shield Advanced で増えるものは？", "高度な DDoS 検知、専門チーム（SRT）の支援、料金増の保護。"],
+    ["sec-58", "Organizations の全アカウントの ALB に同じ WAF ルールを適用し、今後作られる ALB にも自動で適用したいです。どれを使いますか。", ["AWS Firewall Manager", "AWS Security Hub", "AWS Network Firewall", "AWS Systems Manager"], "Firewall Manager は、WAF、Shield Advanced、セキュリティグループなどのポリシーを組織全体に一元的に適用します。", "WAF のルールを組織全体に自動適用するサービスは？", "AWS Firewall Manager。"],
+    ["sec-59", "VPC から外へ出る通信に対し、許可したドメインへの HTTPS だけを通し、侵入防止のシグネチャ検査も行います。マネージドサービスはどれですか。", ["AWS Network Firewall", "AWS WAF", "ネットワーク ACL", "AWS Shield Advanced"], "Network Firewall は VPC の通信を検査し、ドメインによる許可や Suricata 互換のルールによる侵入防止ができます。", "VPC の送信通信をドメインで絞り、IPS も行うサービスは？", "AWS Network Firewall。WAF は Web アプリへの受信リクエスト用。"],
+    ["sec-60", "VPC 内のマルウェアが、Route 53 Resolver への DNS クエリを使ってデータを外部に送ることを防ぎたいです。どれを使いますか。", ["Route 53 Resolver DNS Firewall", "Route 53 のヘルスチェック", "VPC のセキュリティグループ", "Route 53 の DNSSEC 署名"], "VPC の Resolver への DNS クエリは、セキュリティグループでは制御できません。DNS Firewall ならドメイン単位でブロックできます。", "VPC 内からの悪意あるドメインへの DNS クエリを止めるには？", "Route 53 Resolver DNS Firewall。"],
+    ["sec-61", "他社製の仮想ファイアウォールを複数の EC2 で動かし、VPC の通信を透過的に通して検査させ、負荷分散もしたいです。どれを使いますか。", ["Gateway Load Balancer", "Network Load Balancer", "Application Load Balancer", "AWS Global Accelerator"], "Gateway Load Balancer は、GENEVE で元のパケットを保ったまま仮想アプライアンスに渡し、台数の増減にも対応します。", "Gateway Load Balancer の用途は？", "他社製ファイアウォールなどの仮想アプライアンスに通信を透過的に流す。"],
+    ["sec-62", "CloudFront のオリジンになる ALB を、インターネットから直接到達できない構成にしたいです。最も適切なのはどれですか。", ["VPC オリジンで内部 ALB を指定する", "オリジンアクセスコントロールを ALB に設定する", "ALB をパブリックサブネットに置き、名前を隠す", "CloudFront の地理的制限で国を絞り込む"], "CloudFront の VPC オリジンを使うと、プライベートサブネットの内部 ALB をオリジンにでき、公開の入口は CloudFront だけになります。", "プライベートな ALB を CloudFront のオリジンにする機能は？", "CloudFront の VPC オリジン。"],
+    ["sec-63", "ECR のコンテナイメージに含まれる OS とライブラリの脆弱性を、新しい CVE の公開後も継続的に調べたいです。どれを使いますか。", ["Amazon Inspector による拡張スキャン", "Amazon Macie の機密データ検出ジョブ", "Amazon GuardDuty の基本の脅威検出", "ECR のイメージタグの上書き禁止の設定"], "Inspector の拡張スキャンは、イメージの OS と言語のパッケージを調べ、新しい CVE が出ると自動で再スキャンします。", "ECR のイメージの脆弱性を継続的に調べるには？", "Amazon Inspector の拡張スキャン。"],
+    ["sec-64", "GuardDuty が侵害された EC2 を検出したら、数分以内に自動で隔離用のセキュリティグループに付け替えたいです。どうしますか。", ["EventBridge で検出結果を受け、Lambda を実行する", "GuardDuty の検出結果を S3 に出力し、毎週確認する", "CloudWatch の CPU アラームで EC2 を再起動する", "GuardDuty の抑制ルールで検出結果をアーカイブする"], "GuardDuty は検出が役目です。検出結果は EventBridge に送られるため、Lambda などで対応を自動化できます。", "GuardDuty の検出に自動で対応するには？", "EventBridge のルールから Lambda や Step Functions を起動する。"],
+    ["sec-65", "全アカウントの設定が CIS AWS Foundations Benchmark などの基準に沿っているかを自動で点検し、スコアで見たいです。どれを使いますか。", ["AWS Security Hub CSPM", "Amazon Detective", "AWS CloudTrail", "AWS Artifact"], "Security Hub CSPM は、CIS や AWS の基礎的なベストプラクティスなどの標準に照らして設定を点検し、スコアを示します。", "セキュリティ標準への準拠を点検してスコア化するのは？", "AWS Security Hub CSPM。"],
+    ["sec-66", "GuardDuty の検出結果について、関係する IP、ロール、EC2 の過去の動きをグラフで追い、根本原因を調査したいです。どれを使いますか。", ["Amazon Detective", "Amazon Inspector", "AWS Config", "Amazon Macie"], "Detective は、ログから作った行動グラフを使い、検出結果に関わるリソースの動きを時系列で調査できるようにします。", "GuardDuty と Detective の役割の違いは？", "GuardDuty は脅威の検出、Detective は検出後の原因調査。"],
+    ["sec-67", "SSH を全世界に開放したセキュリティグループを検出し、自動で修正したいです。運用の手間が最も少ないのはどれですか。", ["AWS Config のルールと自動修復アクション", "VPC フローログを毎日確認する担当者の配置", "Amazon Inspector のスキャン結果のメール通知", "EC2 上の cron で全設定を調べる自作スクリプト"], "Config のマネージドルールで違反を検出し、Systems Manager Automation による修復を自動で実行できます。", "設定の違反を検出して自動で直すには？", "AWS Config のルールと修復アクション（Systems Manager Automation）。"],
+    ["sec-68", "S3 に保存された CloudTrail のログが、配信後に改ざんや削除をされていないことを監査で証明したいです。どれを使いますか。", ["ログファイルの整合性の検証", "CloudTrail Insights イベント", "S3 サーバーアクセスログ", "S3 のストレージクラス分析"], "整合性の検証を有効にすると、ハッシュと署名を含むダイジェストファイルが作られ、変更や削除を検出できます。", "CloudTrail ログの改ざんを検出する機能は？", "ログファイルの整合性の検証。"],
+    ["sec-69", "証跡は既定の設定で有効です。S3 の特定のオブジェクトを誰が GetObject で取得したかも CloudTrail に記録するには、どうしますか。", ["証跡で S3 のデータイベントを有効にする", "証跡で管理イベントの読み取りを有効にする", "証跡をすべてのリージョンに適用する", "証跡のログを KMS キーで暗号化する"], "オブジェクト単位の操作はデータイベントで、既定では記録されません。対象のバケットを絞ると料金を抑えられます。", "S3 のオブジェクト単位の操作を CloudTrail に残すには？", "データイベントを有効にする。既定では管理イベントだけ。"],
+    ["sec-70", "監査人から、AWS 自体の SOC レポートや PCI DSS の準拠証明書の提出を求められました。どこで入手しますか。", ["AWS Artifact", "AWS Config", "AWS CloudTrail", "AWS Trusted Advisor"], "AWS Artifact では、AWS の監査レポートを自分で取得でき、一部の契約の確認や受諾もできます。", "AWS の SOC レポートなどを入手する場所は？", "AWS Artifact。"],
+    ["sec-71", "AWS の認証情報を持たない利用者に、非公開の S3 バケットへ直接ファイルをアップロードさせます。時間も制限したいです。どうしますか。", ["サーバーで署名付き URL を発行して渡す", "バケットポリシーで全員の書き込みを許可する", "利用者全員に共通のアクセスキーを配布する", "バケットの静的ウェブサイト機能を有効にする"], "PUT 用の署名付き URL なら、発行者の権限の範囲で、期限内だけ特定のオブジェクトへのアップロードを許可できます。", "認証情報のない人に S3 へ直接アップロードさせるには？", "期限付きの署名付き URL（PUT 用）を発行する。"],
+    ["sec-72", "アカウント内の既存と今後のすべての S3 バケットで、設定ミスによる一般公開を確実に防ぎたいです。最も簡単な方法はどれですか。", ["アカウント単位でブロックパブリックアクセスを有効にする", "すべてのバケットに拒否のバケットポリシーを手作業で書く", "すべてのバケットでデフォルトの暗号化を SSE-KMS にする", "すべてのバケットの名前を推測されにくいものに付け直す"], "アカウント単位の設定は全バケットに効き、公開を許すバケットポリシーや ACL があっても公開を防ぎます。", "アカウント全体で S3 の一般公開を防ぐ設定は？", "アカウント単位の S3 ブロックパブリックアクセス。"],
+    ["sec-73", "1 つの S3 バケットを多数の部門のアプリが使い、バケットポリシーが複雑になりました。部門ごとに権限を分けて管理するには、どうしますか。", ["部門ごとに S3 アクセスポイントを作成する", "部門ごとに S3 のマルチパートアップロードを使う", "部門ごとに S3 のライフサイクルルールを作る", "部門ごとに S3 Transfer Acceleration を有効にする"], "アクセスポイントは、それぞれ固有の名前とポリシーを持つ入口です。大きな 1 つのバケットポリシーを分割できます。", "S3 アクセスポイントの利点は？", "用途ごとに別々の入口とポリシーを持て、巨大なバケットポリシーを避けられる。"],
+    ["sec-74", "S3 バケットへの HTTP による暗号化されていない通信を、すべて拒否したいです。どうしますか。", ["aws:SecureTransport が false なら拒否するポリシー", "デフォルトの暗号化を SSE-S3 から SSE-KMS に変更", "s3:x-amz-server-side-encryption を必須にするポリシー", "S3 の Object Lock をガバナンスモードで有効化"], "バケットポリシーで aws:SecureTransport を条件に拒否すると、TLS を使わないリクエストを防げます。SSE は保管時の暗号化です。", "S3 への HTTPS 通信を強制する条件キーは？", "aws:SecureTransport。false のリクエストを拒否する。"],
+    ["sec-75", "モバイルアプリから直接 DynamoDB を呼び出します。サインイン前のゲストにも、制限付きの一時的な AWS 認証情報を渡したいです。どれを使いますか。", ["Amazon Cognito ID プール", "Amazon Cognito ユーザープール", "AWS IAM Identity Center", "AWS Secrets Manager"], "ID プールは、認証済みの利用者とゲストに別々の IAM ロールを割り当て、一時的な認証情報を発行します。", "アプリのゲスト利用者に AWS の一時的な認証情報を渡すには？", "Cognito ID プールの未認証（ゲスト）アクセス。"]
+  ];
+
+  // src/infrastructure/question-bank.js
+  var EXAM_ROWS = {
+    secure: [...secure_default, ...secure_more_default],
+    resilient: [...resilient_default, ...resilient_more_default],
+    performing: [...performing_default, ...performing_more_default],
+    cost: [...cost_default, ...cost_more_default]
+  };
+  var toQuestion = (domain, kind, [id, stem, choices, explanation, front, back, sourceUrl]) => createQuestion({
+    id,
+    domain,
+    kind,
+    stem,
+    choices,
+    answerIndex: 0,
+    explanation,
+    card: { front, back },
+    sourceUrl
+  });
+  var loadQuestionBank = () => [
+    ...Object.entries(EXAM_ROWS).flatMap(
+      ([domain, rows]) => rows.map((row) => toQuestion(domain, "exam", row))
+    ),
+    ...[...ai_default, ...ai_more_default].map(([domain, ...row]) => toQuestion(domain, "ai", row))
+  ];
+
+  // src/ui/dom.js
+  var h = (tag, props = {}, ...children) => {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(props)) {
+      if (value === null || value === void 0 || value === false) continue;
+      if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+      else element.setAttribute(name, value === true ? "" : value);
+    }
+    element.append(
+      ...children.flat().filter((child) => child !== null && child !== void 0 && child !== false)
+    );
+    return element;
+  };
+  var mascot = (mood) => {
+    const svg = document.getElementById("mascot").content.firstElementChild.cloneNode(true);
+    svg.dataset.mood = mood;
+    return svg;
+  };
+
+  // src/ui/generating-screen.js
+  var generatingScreen = ({ total, onStartNow, onBack }) => {
+    const bar = h("progress", { max: total, value: 0, "aria-label": "作った問題の数" });
+    const label = h("p", { class: "making-count", "aria-live": "polite" }, `0 / ${total}問`);
+    const startNow = h(
+      "button",
+      { class: "button", disabled: true, onclick: onStartNow },
+      "できた分ではじめる"
+    );
+    const element = h(
+      "main",
+      { class: "screen making" },
+      mascot("think"),
+      h("h1", { tabindex: "-1" }, "問題を作っています"),
+      label,
+      bar,
+      h("p", { class: "note" }, `${total}問だと、数分かかることがあります。`),
+      h(
+        "div",
+        { class: "actions" },
+        startNow,
+        h("button", { class: "button plain", onclick: onBack }, "やめてもどる")
+      )
+    );
+    const setProgress = (count) => {
+      bar.value = count;
+      label.textContent = `${count} / ${total}問`;
+      startNow.disabled = count === 0;
+    };
+    return { element, setProgress };
+  };
+
+  // src/ui/home-screen.js
+  var homeScreen = ({
+    settings: settings2,
+    savedSession,
+    onChange,
+    onStart,
+    onGenerate,
+    onResume,
+    onSaveApp
+  }) => {
+    const saveMessage = h("p", { class: "note", role: "status" });
+    const inProgress = Boolean(savedSession) && !isFinished(savedSession);
+    const progress = inProgress && `${savedSession.position + 1} / ${savedSession.questions.length}`;
+    let startNew = null;
+    const confirmation = h(
+      "dialog",
+      { "aria-labelledby": "confirm-title" },
+      h("h2", { id: "confirm-title" }, "新しく始める？"),
+      h("p", {}, `途中の挑戦（${progress}）は消えます。`),
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { class: "button", onclick: () => closeThen(startNew) }, "新しく始める"),
+        h("button", { class: "button plain", onclick: () => confirmation.close() }, "もどる")
+      )
+    );
+    const closeThen = (action) => {
+      confirmation.close();
+      action();
+    };
+    const confirmFirst = (action) => () => {
+      if (!inProgress) return action();
+      startNew = action;
+      confirmation.showModal();
+    };
+    const generateButton = h(
+      "button",
+      { class: "button plain", hidden: true, onclick: confirmFirst(onGenerate) },
+      "Claudeに新しく作ってもらう"
+    );
+    const saveButton = h(
+      "button",
+      {
+        class: "link",
+        hidden: true,
+        onclick: async () => {
+          saveMessage.textContent = await onSaveApp();
+        }
+      },
+      "アプリを端末に保存"
+    );
+    const offlineNote = h("p", { class: "note", hidden: true }, "準備完了！ 通信がなくても使えます。");
+    const counts = QUESTION_COUNTS.map(
+      (count) => h(
+        "label",
+        { class: "count" },
+        h("input", {
+          type: "radio",
+          name: "count",
+          value: count,
+          checked: count === settings2.count,
+          onchange: () => onChange({ count })
+        }),
+        h("span", {}, `${count}`, count === FULL_EXAM_COUNT ? h("small", {}, "本番") : null)
+      )
+    );
+    const element = h(
+      "main",
+      { class: "screen home" },
+      h(
+        "header",
+        { class: "hero" },
+        mascot("happy"),
+        h("h1", { tabindex: "-1" }, "くもドリル"),
+        h("p", {}, "AWS SAA（SAA-C03）を、4択とカードでさくっと。")
+      ),
+      h(
+        "section",
+        { class: "panel" },
+        h("fieldset", {}, h("legend", {}, "何問やる？"), h("div", { class: "counts" }, counts)),
+        h(
+          "label",
+          { class: "switch" },
+          h("input", {
+            type: "checkbox",
+            role: "switch",
+            checked: settings2.includeAi,
+            onchange: (event) => onChange({ includeAi: event.target.checked })
+          }),
+          h("span", {}, "AI予想問題をまぜる", h("small", {}, "最新のAI動向から2割"))
+        )
+      ),
+      h(
+        "div",
+        { class: "actions" },
+        savedSession && h(
+          "button",
+          { class: "button sky", onclick: onResume },
+          inProgress ? `つづきから（${progress}）` : "前回の結果を見る"
+        ),
+        h("button", { class: "button", onclick: confirmFirst(onStart) }, "スタート"),
+        generateButton
+      ),
+      saveButton,
+      saveMessage,
+      offlineNote,
+      h(
+        "p",
+        { class: "note" },
+        "問題は、公開された試験ガイドをもとにしたオリジナルです。実際の過去問ではありません。"
+      ),
+      confirmation
+    );
+    const setAvailable = ({ generate: generate2, save, offline }) => {
+      generateButton.hidden = !generate2;
+      saveButton.hidden = !save;
+      offlineNote.hidden = !offline;
+    };
+    return { element, setAvailable };
+  };
+
+  // src/ui/view-model.js
+  var paneAt = (scrollLeft, width) => width > 0 ? Math.min(1, Math.max(0, Math.round(scrollLeft / width))) : 0;
+  var REASONS = {
+    rate_limited: "Claude の利用回数の上限に達しました。",
+    not_granted: "Claude の利用が許可されていません。",
+    sampling_disabled: "このアカウントでは Claude を使えません。",
+    session_expired: "claude.ai にもう一度ログインしてください。",
+    cancelled: ""
+  };
+  var generationNotice = ({ generatedCount, total, error }) => {
+    if (generatedCount === total) return null;
+    const reason = error === null ? "" : REASONS[error] ?? "新しい問題を最後まで作れませんでした。";
+    const mix = generatedCount === 0 ? "内蔵の問題で始めます。" : `新しい問題${generatedCount}問と、内蔵の問題${total - generatedCount}問で始めます。`;
+    return reason + mix;
+  };
+  var resultHeadline = ({ total, correct, percent, unanswered, remembered }) => unanswered === total ? {
+    label: "おぼえたカード",
+    value: remembered,
+    percent: Math.round(remembered / total * 100)
+  } : { label: "4択の正解", value: correct, percent };
+
+  // src/ui/quiz-screen.js
+  var MODES = ["4択", "カード"];
+  var questionTags = ({ kind, domain }) => h(
+    "p",
+    { class: "tags" },
+    kind === "ai" ? h("span", { class: "tag ai" }, "AI予想") : null,
+    h("span", { class: "tag" }, domainLabel(domain))
+  );
+  var quizScreen = ({
+    session,
+    initialPane = 0,
+    notice,
+    onUpdate,
+    onPaneChange,
+    onQuit
+  }) => {
+    let pane2 = initialPane;
+    const progress = h("progress", { "aria-label": "進み具合" });
+    const counter = h("h1", { class: "counter", tabindex: "-1" });
+    const panes = MODES.map((label) => h("section", { class: "pane", "aria-label": label }));
+    const pager = h("div", { class: "pager" }, panes);
+    const tabs = MODES.map(
+      (label, index) => h("button", { class: "tab", onclick: () => showPane(index) }, label)
+    );
+    const back = h(
+      "button",
+      { class: "button plain", onclick: () => move(previous) },
+      "まえへ"
+    );
+    const forward = h("button", { class: "button", onclick: () => move(next) });
+    const closeNotice = () => {
+      noticeBox.remove();
+      counter.focus({ preventScroll: true });
+    };
+    const noticeText = h("p", { role: "status" });
+    const noticeBox = notice && h(
+      "div",
+      { class: "notice" },
+      noticeText,
+      h("button", { class: "close", onclick: closeNotice }, "とじる")
+    );
+    const update = (nextSession) => {
+      session = nextSession;
+      onUpdate(session);
+    };
+    const move = (step) => {
+      update(step(session));
+      if (isFinished(session)) return;
+      render();
+      counter.focus({ preventScroll: true });
+    };
+    const syncPane = () => {
+      tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === pane2)));
+      if (panes[1 - pane2].contains(document.activeElement)) tabs[pane2].focus({ preventScroll: true });
+      panes.forEach((element2, i) => {
+        element2.inert = i !== pane2;
+      });
+    };
+    const showPane = (index, behavior = "smooth") => {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      pager.scrollTo({ left: index * pager.clientWidth, behavior: reduced ? "auto" : behavior });
+    };
+    const renderChoices = () => {
+      const question = currentQuestion(session);
+      const chosen = currentAnswer(session);
+      const answered = chosen !== null;
+      const choices = question.choices.map((text, index) => {
+        const correct = isCorrect(question, index);
+        const state = !answered ? "" : correct ? "correct" : index === chosen ? "wrong" : "rest";
+        const mark = { correct: "正解", wrong: "あなたの答え" }[state];
+        return h(
+          "button",
+          {
+            class: `choice ${state}`,
+            disabled: answered,
+            onclick: () => {
+              update(answer(session, index));
+              renderChoices();
+              const result2 = panes[0].querySelector(".result");
+              result2.focus({ preventScroll: true });
+              result2.scrollIntoView({ block: "nearest" });
+            }
+          },
+          h("span", {}, text),
+          mark ? h("strong", {}, mark) : null
+        );
+      });
+      const success = answered && isCorrect(question, chosen);
+      const result = answered && h(
+        "div",
+        { class: `result ${success ? "success" : "miss"}`, tabindex: "-1" },
+        h("h3", {}, success ? "せいかい！" : "ざんねん…"),
+        h("p", {}, question.explanation),
+        question.sourceUrl && h(
+          "a",
+          { href: question.sourceUrl, target: "_blank", rel: "noopener noreferrer" },
+          "くわしく見る（AWS）"
+        )
+      );
+      panes[0].replaceChildren(
+        ...[
+          questionTags(question),
+          h("h2", { class: "stem" }, question.stem),
+          h("div", { class: "choices" }, choices),
+          result
+        ].filter(Boolean)
+      );
+    };
+    const renderCard = () => {
+      const question = currentQuestion(session);
+      let flipped = false;
+      const side = h("small", {});
+      const text = h("span", { "aria-live": "polite" });
+      const card = h("button", { class: "card", onclick: () => flip() }, side, text);
+      const rate = (remembered) => move((s) => next(markCard(s, remembered)));
+      const rating = h(
+        "div",
+        { class: "rating" },
+        h("button", { class: "button plain", onclick: () => rate(false) }, "まだ"),
+        h("button", { class: "button mint", onclick: () => rate(true) }, "おぼえた")
+      );
+      const show2 = () => {
+        card.classList.toggle("back", flipped);
+        side.textContent = flipped ? "こたえ" : "タップでめくる";
+        text.textContent = flipped ? question.card.back : question.card.front;
+        rating.classList.toggle("waiting", !flipped);
+        rating.inert = !flipped;
+      };
+      const flip = () => {
+        flipped = !flipped;
+        show2();
+      };
+      show2();
+      panes[1].replaceChildren(
+        ...[
+          questionTags(question),
+          isRemembered(session) ? h("p", { class: "remembered" }, "おぼえた印つき") : null,
+          card,
+          rating
+        ].filter(Boolean)
+      );
+    };
+    const render = () => {
+      const { position, questions } = session;
+      progress.max = questions.length;
+      progress.value = position + 1;
+      counter.textContent = `${position + 1} / ${questions.length}`;
+      back.disabled = position === 0;
+      forward.textContent = position === questions.length - 1 ? "けっかを見る" : "つぎへ";
+      renderChoices();
+      renderCard();
+      for (const element2 of panes) element2.scrollTop = 0;
+    };
+    pager.addEventListener("scroll", () => {
+      const visible = paneAt(pager.scrollLeft, pager.clientWidth);
+      if (visible === pane2) return;
+      pane2 = visible;
+      syncPane();
+      onPaneChange(pane2);
+    });
+    const element = h(
+      "main",
+      {
+        class: "screen quiz",
+        onkeydown: (event) => {
+          if (event.key === "ArrowLeft") showPane(0);
+          if (event.key === "ArrowRight") showPane(1);
+        }
+      },
+      h(
+        "header",
+        { class: "topbar" },
+        h("button", { class: "quit", onclick: onQuit }, "やめる"),
+        progress,
+        counter
+      ),
+      noticeBox || null,
+      h("div", { class: "tabs" }, tabs),
+      pager,
+      h("footer", { class: "bottombar" }, back, forward)
+    );
+    render();
+    syncPane();
+    if (notice) setTimeout(() => noticeText.append(notice), 100);
+    new ResizeObserver(() => showPane(pane2, "instant")).observe(pager);
+    return element;
+  };
+
+  // src/ui/result-screen.js
+  var cheer = (percent) => {
+    if (percent >= 80) return "すごい！ この調子！";
+    if (percent >= 50) return "いい感じ。あと少し！";
+    return "ここからのびるよ。もう一回！";
+  };
+  var resultScreen = ({ summary, onRetry, onRetryMistakes, onNew, onHome }) => {
+    const { label, value, percent } = resultHeadline(summary);
+    const mistakes = summary.total - summary.correct;
+    const answeredAny = summary.unanswered < summary.total;
+    return h(
+      "main",
+      { class: "screen result-screen" },
+      h(
+        "header",
+        { class: "hero" },
+        mascot(percent >= 50 ? "cheer" : "happy"),
+        h("h1", { tabindex: "-1" }, cheer(percent))
+      ),
+      h(
+        "section",
+        { class: "panel" },
+        h("p", { class: "score" }, label, h("strong", {}, `${value} / ${summary.total}`)),
+        answeredAny && h(
+          "p",
+          { class: "detail" },
+          `正答率 ${percent}%・未回答 ${summary.unanswered}問・おぼえたカード ${summary.remembered}枚`
+        ),
+        answeredAny && h(
+          "ul",
+          { class: "domains" },
+          summary.byDomain.map(
+            ({ domain, correct, total }) => h(
+              "li",
+              {},
+              h("span", {}, domainLabel(domain)),
+              h("span", {}, `${correct} / ${total}`),
+              h("progress", { max: total, value: correct, "aria-label": domainLabel(domain) })
+            )
+          )
+        )
+      ),
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { class: "button", onclick: onNew }, "新しい問題にする"),
+        h("button", { class: "button sky", onclick: onRetry }, "同じ問題に再挑戦"),
+        answeredAny && mistakes > 0 && h(
+          "button",
+          { class: "button plain", onclick: onRetryMistakes },
+          `まちがいだけ再挑戦（${mistakes}問）`
+        ),
+        h("button", { class: "button plain", onclick: onHome }, "ホームへ")
+      )
+    );
+  };
+
+  // src/ui/app.js
+  var PERMANENT_ERRORS = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled"];
+  var openLocalStorage = () => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  };
+  var root = document.getElementById("app");
+  var storage = createBrowserStorage(openLocalStorage());
+  var random = Math.random;
+  var deps = { bank: loadQuestionBank(), history: storage, random, generator: null };
+  var settings = storage.loadSettings();
+  var pane = 0;
+  var screen = "home";
+  var downloads = null;
+  var offlineReady = false;
+  var home = null;
+  var refreshAvailable = () => home?.setAvailable({
+    generate: deps.generator !== null,
+    save: downloads !== null,
+    offline: offlineReady
+  });
+  var show = (name, element) => {
+    screen = name;
+    root.replaceChildren(element);
+    window.scrollTo(0, 0);
+    element.querySelector("h1")?.focus({ preventScroll: true });
+  };
+  var showHome = () => {
+    const savedSession = storage.loadSession();
+    home = homeScreen({
+      settings,
+      savedSession,
+      onChange: (change) => {
+        settings = { ...settings, ...change };
+        storage.saveSettings(settings);
+      },
+      onStart: () => showQuiz(startFromBank(deps, settings)),
+      onGenerate: generate,
+      onResume: () => resume(savedSession),
+      onSaveApp: () => saveApp(downloads)
+    });
+    refreshAvailable();
+    show("home", home.element);
+  };
+  var showQuiz = (session, { notice = null } = {}) => {
+    storage.saveSession(session);
+    show(
+      "quiz",
+      quizScreen({
+        session,
+        notice,
+        initialPane: pane,
+        onUpdate: (updated) => {
+          if (isFinished(updated)) showResult(updated);
+          else storage.saveSession(updated);
+        },
+        onPaneChange: (index) => {
+          pane = index;
+        },
+        onQuit: showHome
+      })
+    );
+  };
+  var showResult = (session) => {
+    storage.saveSession(session);
+    show(
+      "result",
+      resultScreen({
+        summary: summarize(session),
+        onRetry: () => showQuiz(retry(session, { random })),
+        onRetryMistakes: () => showQuiz(retryMistakes(session, { random })),
+        onNew: () => deps.generator ? generate() : showQuiz(startFromBank(deps, settings)),
+        onHome: showHome
+      })
+    );
+  };
+  var resume = (session) => isFinished(session) ? showResult(session) : showQuiz(session);
+  var generate = async () => {
+    const total = settings.count;
+    const controller = new AbortController();
+    let abandoned = false;
+    const { element, setProgress } = generatingScreen({
+      total,
+      onStartNow: () => controller.abort(),
+      onBack: () => {
+        abandoned = true;
+        controller.abort();
+        showHome();
+      }
+    });
+    show("generating", element);
+    const started = await startWithGenerated(deps, {
+      ...settings,
+      onProgress: setProgress,
+      signal: controller.signal,
+      isAbandoned: () => abandoned
+    });
+    if (started === null) return;
+    const { session, generatedCount, error } = started;
+    if (PERMANENT_ERRORS.includes(error)) deps.generator = null;
+    showQuiz(session, { notice: generationNotice({ generatedCount, total, error }) });
+  };
+  var connectClaude = async (name, enable) => {
+    const capability = await window.claude?.use?.(name).catch(() => null);
+    if (!capability) return;
+    enable(capability);
+    refreshAvailable();
+  };
+  var connectOffline = async () => {
+    if (!document.querySelector('link[rel="manifest"]')) return;
+    offlineReady = await prepareOffline(navigator);
+    refreshAvailable();
+  };
+  var loadFonts = () => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.crossOrigin = "anonymous";
+    link.href = "https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap";
+    document.head.append(link);
+  };
+  var start = (previous2) => {
+    const session = ["quiz", "result"].includes(previous2?.screen) ? storage.loadSession() : null;
+    pane = previous2?.pane === 1 ? 1 : 0;
+    if (session) resume(session);
+    else showHome();
+    loadFonts();
+    connectOffline();
+    connectClaude("sample", (sample) => {
+      deps.generator = createClaudeQuestionGenerator(sample);
+    });
+    connectClaude("downloads", (capability) => {
+      downloads = capability;
+    });
+  };
+  var hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({ screen, pane }));
+  if (hot?.ready) hot.ready(start);
+  else start(hot?.data);
+})();
+
+</script>
+  </body>
+</html>
