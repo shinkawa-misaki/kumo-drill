@@ -66,7 +66,6 @@ test('正解・不正解・未回答とおぼえたカードを集計するこ�
 
 test('おぼえた印は付け直せること', () => {
   const session = Session.markCard(Session.markCard(start(), true), false)
-  assert.equal(Session.isRemembered(session), false)
   assert.equal(Session.summarize(session).remembered, 0)
 })
 

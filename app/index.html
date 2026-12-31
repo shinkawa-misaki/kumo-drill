@@ -132,10 +132,6 @@ small,
   background: var(--sky);
 }
 
-.button.mint {
-  background: var(--mint);
-}
-
 .button.plain {
   background: var(--white);
 }
@@ -585,19 +581,30 @@ dialog .actions {
   color: var(--ink);
 }
 
-.remembered {
+.label-note {
   font-size: 14px;
   font-weight: 700;
 }
 
-.rating {
+.labels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px 5px;
 }
 
-.rating.waiting {
+.labels .button {
+  min-height: 48px;
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
+.labels .button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.labels.waiting {
   visibility: hidden;
 }
 
@@ -683,6 +690,18 @@ dialog .actions {
     </template>
     <script>
 (() => {
+  // src/application/label-question.js
+  var labelQuestion = ({ bank, labels }, question, label) => {
+    if (label === null) return labels.removeLabel(question.id);
+    const inBank = bank.some(({ id }) => id === question.id);
+    labels.saveLabel({ id: question.id, label, question: inBank ? null : question });
+  };
+  var labelOf = ({ labels }, { id }) => labels.loadLabels().find((entry) => entry.id === id)?.label ?? null;
+  var unknownQuestions = ({ bank, labels }, { includeAi }) => {
+    const byId = new Map(bank.map((question) => [question.id, question]));
+    return labels.loadLabels().filter(({ label }) => label === "unknown").map(({ id, question }) => byId.get(id) ?? question).filter((question) => question !== null && (includeAi || question.kind !== "ai"));
+  };
+
   // src/domain/exam-domain.js
   var EXAM_DOMAINS = Object.freeze([
     Object.freeze({ id: "secure", label: "セキュアな設計", weight: 30 }),
@@ -727,9 +746,12 @@ dialog .actions {
     const ais = allocateByWeight(includeAi ? Math.round(count * AI_SHARE) : 0);
     return EXAM_DOMAINS.map(({ id }, i) => ({ domain: id, exam: totals[i] - ais[i], ai: ais[i] }));
   };
-  var selectQuestions = (pool, plan, { random: random2, recentIds = [] }) => {
+  var pickLeastRecent = (candidates, count, { random: random2, recentIds = [] }) => {
     const lastSeen = new Map(recentIds.map((id, index) => [id, index]));
     const seenAt = ({ id }) => lastSeen.get(id) ?? -1;
+    return shuffle(candidates, random2).sort((a, b) => seenAt(a) - seenAt(b)).slice(0, count);
+  };
+  var selectQuestions = (pool, plan, { random: random2, recentIds = [] }) => {
     const pick = (domain, kind, count) => {
       const candidates = pool.filter((q) => q.domain === domain && q.kind === kind);
       if (candidates.length < count) {
@@ -737,7 +759,7 @@ dialog .actions {
           `${domain} / ${kind} の問題が足りません: ${candidates.length} / ${count}`
         );
       }
-      return shuffle(candidates, random2).sort((a, b) => seenAt(a) - seenAt(b)).slice(0, count);
+      return pickLeastRecent(candidates, count, { random: random2, recentIds });
     };
     const picked = plan.flatMap(({ domain, exam, ai }) => [
       ...pick(domain, "exam", exam),
@@ -823,7 +845,6 @@ dialog .actions {
   var isFinished = ({ position, questions }) => position >= questions.length;
   var currentQuestion = ({ questions, position }) => questions[position];
   var currentAnswer = ({ answers, position }) => answers[position];
-  var isRemembered = ({ remembered, position }) => remembered[position];
   var answer = (session, choiceIndex) => {
     assertInProgress(session);
     if (currentAnswer(session) !== null) throw new Error("この問題は回答済みです");
@@ -894,6 +915,15 @@ dialog .actions {
     rememberBankQuestions(deps2, questions);
     return startSession(questions, { random: random2 });
   };
+  var startFromUnknown = (deps2, { count, includeAi }) => {
+    const { history, random: random2 } = deps2;
+    const questions = pickLeastRecent(unknownQuestions(deps2, { includeAi }), count, {
+      random: random2,
+      recentIds: history.recentIds()
+    });
+    history.remember(questions.map(({ id }) => id));
+    return startSession(shuffle(questions, random2), { random: random2 });
+  };
   var startWithGenerated = async (deps2, { count, includeAi, onProgress, signal, isAbandoned = () => false }) => {
     const { bank, history, random: random2, generator } = deps2;
     const plan = planExam(count, { includeAi });
@@ -933,8 +963,24 @@ dialog .actions {
     }
   };
 
+  // src/domain/label.js
+  var LABELS = Object.freeze([
+    Object.freeze({ id: "unknown", text: "わからない" }),
+    Object.freeze({ id: "vague", text: "あいまい" }),
+    Object.freeze({ id: "known", text: "おぼえた" })
+  ]);
+  var isLabel = (id) => LABELS.some((label) => label.id === id);
+  var labelText = (id) => LABELS.find((label) => label.id === id).text;
+
   // src/infrastructure/browser-storage.js
   var PREFIX = "aws-saa-study:";
+  var questionOrNull = (raw) => {
+    try {
+      return createQuestion(raw);
+    } catch {
+      return null;
+    }
+  };
   var createBrowserStorage = (area) => {
     const memory = /* @__PURE__ */ new Map();
     const read = (key) => {
@@ -957,7 +1003,15 @@ dialog .actions {
       const ids = read("recent");
       return Array.isArray(ids) ? ids : [];
     };
+    const loadLabels = () => {
+      const entries = read("labels");
+      return (Array.isArray(entries) ? entries : []).filter((entry) => typeof entry?.id === "string" && isLabel(entry.label)).map(({ id, label, question }) => ({ id, label, question: questionOrNull(question) }));
+    };
+    const labelsExcept = (id) => loadLabels().filter((entry) => entry.id !== id);
     return {
+      loadLabels,
+      saveLabel: (entry) => write("labels", [...labelsExcept(entry.id), entry]),
+      removeLabel: (id) => write("labels", labelsExcept(id)),
       recentIds,
       remember: (ids) => {
         const added = new Set(ids);
@@ -1566,12 +1620,36 @@ ${KIND_INSTRUCTIONS[kind]}
     return { element, setProgress };
   };
 
+  // src/ui/view-model.js
+  var paneAt = (scrollLeft, width) => width > 0 ? Math.min(1, Math.max(0, Math.round(scrollLeft / width))) : 0;
+  var REASONS = {
+    rate_limited: "Claude の利用回数の上限に達しました。",
+    not_granted: "Claude の利用が許可されていません。",
+    sampling_disabled: "このアカウントでは Claude を使えません。",
+    session_expired: "claude.ai にもう一度ログインしてください。",
+    cancelled: ""
+  };
+  var generationNotice = ({ generatedCount, total, error }) => {
+    if (generatedCount === total) return null;
+    const reason = error === null ? "" : REASONS[error] ?? "新しい問題を最後まで作れませんでした。";
+    const mix = generatedCount === 0 ? "内蔵の問題で始めます。" : `新しい問題${generatedCount}問と、内蔵の問題${total - generatedCount}問で始めます。`;
+    return reason + mix;
+  };
+  var unknownButtonText = (available, count) => available > count ? `わからない問題だけ（${available}問から${count}問）` : `わからない問題だけ（${available}問）`;
+  var resultHeadline = ({ total, correct, percent, unanswered, remembered }) => unanswered === total ? {
+    label: "おぼえたカード",
+    value: remembered,
+    percent: Math.round(remembered / total * 100)
+  } : { label: "4択の正解", value: correct, percent };
+
   // src/ui/home-screen.js
   var homeScreen = ({
     settings: settings2,
     savedSession,
+    countUnknown,
     onChange,
     onStart,
+    onStartUnknown,
     onGenerate,
     onResume,
     onSaveApp
@@ -1601,6 +1679,27 @@ ${KIND_INSTRUCTIONS[kind]}
       startNew = action;
       confirmation.showModal();
     };
+    const unknownButton = h("button", {
+      class: "button plain",
+      onclick: confirmFirst(onStartUnknown)
+    });
+    const unknownNote = h(
+      "p",
+      { class: "note" },
+      "解答のあとに「わからない」を付けると、その問題だけを出せます。"
+    );
+    const refreshUnknown = () => {
+      const available = countUnknown();
+      unknownButton.textContent = unknownButtonText(available, settings2.count);
+      unknownButton.disabled = available === 0;
+      unknownNote.hidden = available > 0;
+    };
+    const change = (changed) => {
+      settings2 = { ...settings2, ...changed };
+      onChange(changed);
+      refreshUnknown();
+    };
+    refreshUnknown();
     const generateButton = h(
       "button",
       { class: "button plain", hidden: true, onclick: confirmFirst(onGenerate) },
@@ -1627,7 +1726,7 @@ ${KIND_INSTRUCTIONS[kind]}
           name: "count",
           value: count,
           checked: count === settings2.count,
-          onchange: () => onChange({ count })
+          onchange: () => change({ count })
         }),
         h("span", {}, `${count}`, count === FULL_EXAM_COUNT ? h("small", {}, "本番") : null)
       )
@@ -1653,7 +1752,7 @@ ${KIND_INSTRUCTIONS[kind]}
             type: "checkbox",
             role: "switch",
             checked: settings2.includeAi,
-            onchange: (event) => onChange({ includeAi: event.target.checked })
+            onchange: (event) => change({ includeAi: event.target.checked })
           }),
           h("span", {}, "AI予想問題をまぜる", h("small", {}, "最新のAI動向から2割"))
         )
@@ -1667,6 +1766,8 @@ ${KIND_INSTRUCTIONS[kind]}
           inProgress ? `つづきから（${progress}）` : "前回の結果を見る"
         ),
         h("button", { class: "button", onclick: confirmFirst(onStart) }, "スタート"),
+        unknownButton,
+        unknownNote,
         generateButton
       ),
       saveButton,
@@ -1687,27 +1788,6 @@ ${KIND_INSTRUCTIONS[kind]}
     return { element, setAvailable };
   };
 
-  // src/ui/view-model.js
-  var paneAt = (scrollLeft, width) => width > 0 ? Math.min(1, Math.max(0, Math.round(scrollLeft / width))) : 0;
-  var REASONS = {
-    rate_limited: "Claude の利用回数の上限に達しました。",
-    not_granted: "Claude の利用が許可されていません。",
-    sampling_disabled: "このアカウントでは Claude を使えません。",
-    session_expired: "claude.ai にもう一度ログインしてください。",
-    cancelled: ""
-  };
-  var generationNotice = ({ generatedCount, total, error }) => {
-    if (generatedCount === total) return null;
-    const reason = error === null ? "" : REASONS[error] ?? "新しい問題を最後まで作れませんでした。";
-    const mix = generatedCount === 0 ? "内蔵の問題で始めます。" : `新しい問題${generatedCount}問と、内蔵の問題${total - generatedCount}問で始めます。`;
-    return reason + mix;
-  };
-  var resultHeadline = ({ total, correct, percent, unanswered, remembered }) => unanswered === total ? {
-    label: "おぼえたカード",
-    value: remembered,
-    percent: Math.round(remembered / total * 100)
-  } : { label: "4択の正解", value: correct, percent };
-
   // src/ui/quiz-screen.js
   var MODES = ["4択", "カード"];
   var questionTags = ({ kind, domain }) => h(
@@ -1720,6 +1800,8 @@ ${KIND_INSTRUCTIONS[kind]}
     session,
     initialPane = 0,
     notice,
+    getLabel,
+    onLabel,
     onUpdate,
     onPaneChange,
     onQuit
@@ -1770,6 +1852,29 @@ ${KIND_INSTRUCTIONS[kind]}
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       pager.scrollTo({ left: index * pager.clientWidth, behavior: reduced ? "auto" : behavior });
     };
+    const labelButtons = (onSelect) => h(
+      "div",
+      { class: "labels", role: "group", "aria-label": "この問題のラベル" },
+      LABELS.map(
+        ({ id, text }) => h("button", { class: "button plain", onclick: () => onSelect(id) }, text)
+      )
+    );
+    const syncLabel = () => {
+      const current = getLabel(currentQuestion(session));
+      for (const group of pager.querySelectorAll(".labels")) {
+        LABELS.forEach(
+          ({ id }, i) => group.children[i].setAttribute("aria-pressed", String(id === current))
+        );
+      }
+      const note = panes[1].querySelector(".label-note");
+      note.hidden = current === null;
+      note.textContent = current === null ? "" : `ラベル：${labelText(current)}`;
+    };
+    const toggleLabel = (label) => {
+      const question = currentQuestion(session);
+      onLabel(question, getLabel(question) === label ? null : label);
+      syncLabel();
+    };
     const renderChoices = () => {
       const question = currentQuestion(session);
       const chosen = currentAnswer(session);
@@ -1786,6 +1891,7 @@ ${KIND_INSTRUCTIONS[kind]}
             onclick: () => {
               update(answer(session, index));
               renderChoices();
+              syncLabel();
               const result2 = panes[0].querySelector(".result");
               result2.focus({ preventScroll: true });
               result2.scrollIntoView({ block: "nearest" });
@@ -1805,7 +1911,8 @@ ${KIND_INSTRUCTIONS[kind]}
           "a",
           { href: question.sourceUrl, target: "_blank", rel: "noopener noreferrer" },
           "くわしく見る（AWS）"
-        )
+        ),
+        labelButtons(toggleLabel)
       );
       panes[0].replaceChildren(
         ...[
@@ -1822,13 +1929,10 @@ ${KIND_INSTRUCTIONS[kind]}
       const side = h("small", {});
       const text = h("span", { "aria-live": "polite" });
       const card = h("button", { class: "card", onclick: () => flip() }, side, text);
-      const rate = (remembered) => move((s) => next(markCard(s, remembered)));
-      const rating = h(
-        "div",
-        { class: "rating" },
-        h("button", { class: "button plain", onclick: () => rate(false) }, "まだ"),
-        h("button", { class: "button mint", onclick: () => rate(true) }, "おぼえた")
-      );
+      const rating = labelButtons((label) => {
+        onLabel(question, label);
+        move((s) => next(markCard(s, label === "known")));
+      });
       const show2 = () => {
         card.classList.toggle("back", flipped);
         side.textContent = flipped ? "こたえ" : "タップでめくる";
@@ -1842,13 +1946,12 @@ ${KIND_INSTRUCTIONS[kind]}
       };
       show2();
       panes[1].replaceChildren(
-        ...[
-          questionTags(question),
-          isRemembered(session) ? h("p", { class: "remembered" }, "おぼえた印つき") : null,
-          card,
-          rating
-        ].filter(Boolean)
+        questionTags(question),
+        h("p", { class: "label-note" }),
+        card,
+        rating
       );
+      syncLabel();
     };
     const render = () => {
       const { position, questions } = session;
@@ -1965,7 +2068,13 @@ ${KIND_INSTRUCTIONS[kind]}
   var root = document.getElementById("app");
   var storage = createBrowserStorage(openLocalStorage());
   var random = Math.random;
-  var deps = { bank: loadQuestionBank(), history: storage, random, generator: null };
+  var deps = {
+    bank: loadQuestionBank(),
+    history: storage,
+    labels: storage,
+    random,
+    generator: null
+  };
   var settings = storage.loadSettings();
   var pane = 0;
   var screen = "home";
@@ -1988,11 +2097,13 @@ ${KIND_INSTRUCTIONS[kind]}
     home = homeScreen({
       settings,
       savedSession,
+      countUnknown: () => unknownQuestions(deps, settings).length,
       onChange: (change) => {
         settings = { ...settings, ...change };
         storage.saveSettings(settings);
       },
       onStart: () => showQuiz(startFromBank(deps, settings)),
+      onStartUnknown: () => showQuiz(startFromUnknown(deps, settings)),
       onGenerate: generate,
       onResume: () => resume(savedSession),
       onSaveApp: () => saveApp(downloads)
@@ -2008,6 +2119,8 @@ ${KIND_INSTRUCTIONS[kind]}
         session,
         notice,
         initialPane: pane,
+        getLabel: (question) => labelOf(deps, question),
+        onLabel: (question, label) => labelQuestion(deps, question, label),
         onUpdate: (updated) => {
           if (isFinished(updated)) showResult(updated);
           else storage.saveSession(updated);

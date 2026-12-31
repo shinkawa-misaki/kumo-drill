@@ -26,13 +26,19 @@ export const planExam = (count, { includeAi }) => {
 }
 
 /**
- * 割り振りに沿って問題を選ぶ。
- * @param recentIds これまでに出した問題の ID（古い順）。まだ出していない問題、古く出した問題の順に選ぶ
+ * まだ出していない問題、古く出した問題の順に、count 問まで選ぶ。
+ * @param recentIds これまでに出した問題の ID（古い順）
  */
-export const selectQuestions = (pool, plan, { random, recentIds = [] }) => {
+export const pickLeastRecent = (candidates, count, { random, recentIds = [] }) => {
   const lastSeen = new Map(recentIds.map((id, index) => [id, index]))
   const seenAt = ({ id }) => lastSeen.get(id) ?? -1
+  return shuffle(candidates, random)
+    .sort((a, b) => seenAt(a) - seenAt(b))
+    .slice(0, count)
+}
 
+/** 割り振りに沿って問題を選ぶ。選ぶ順は pickLeastRecent と同じ */
+export const selectQuestions = (pool, plan, { random, recentIds = [] }) => {
   const pick = (domain, kind, count) => {
     const candidates = pool.filter((q) => q.domain === domain && q.kind === kind)
     if (candidates.length < count) {
@@ -40,9 +46,7 @@ export const selectQuestions = (pool, plan, { random, recentIds = [] }) => {
         `${domain} / ${kind} の問題が足りません: ${candidates.length} / ${count}`
       )
     }
-    return shuffle(candidates, random)
-      .sort((a, b) => seenAt(a) - seenAt(b))
-      .slice(0, count)
+    return pickLeastRecent(candidates, count, { random, recentIds })
   }
 
   const picked = plan.flatMap(({ domain, exam, ai }) => [

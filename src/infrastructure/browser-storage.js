@@ -1,10 +1,20 @@
 import { QUESTION_COUNTS } from '../domain/exam-domain.js'
+import { isLabel } from '../domain/label.js'
+import { createQuestion } from '../domain/question.js'
 import { restoreSession } from '../domain/quiz-session.js'
 
 const PREFIX = 'aws-saa-study:'
 
+const questionOrNull = (raw) => {
+  try {
+    return createQuestion(raw)
+  } catch {
+    return null
+  }
+}
+
 /**
- * 端末のブラウザに、途中の挑戦・設定・出した問題の記録を保存する。
+ * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベルを保存する。
  * 保存が禁止された環境でも画面を動かすため、失敗したときはメモリ上の値だけを使う。
  */
 export const createBrowserStorage = (area) => {
@@ -31,7 +41,18 @@ export const createBrowserStorage = (area) => {
     return Array.isArray(ids) ? ids : []
   }
 
+  const loadLabels = () => {
+    const entries = read('labels')
+    return (Array.isArray(entries) ? entries : [])
+      .filter((entry) => typeof entry?.id === 'string' && isLabel(entry.label))
+      .map(({ id, label, question }) => ({ id, label, question: questionOrNull(question) }))
+  }
+  const labelsExcept = (id) => loadLabels().filter((entry) => entry.id !== id)
+
   return {
+    loadLabels,
+    saveLabel: (entry) => write('labels', [...labelsExcept(entry.id), entry]),
+    removeLabel: (id) => write('labels', labelsExcept(id)),
     recentIds,
     remember: (ids) => {
       const added = new Set(ids)

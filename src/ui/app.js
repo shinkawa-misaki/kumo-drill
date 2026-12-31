@@ -1,4 +1,5 @@
-import { startFromBank, startWithGenerated } from '../application/start-quiz.js'
+import { labelOf, labelQuestion, unknownQuestions } from '../application/label-question.js'
+import { startFromBank, startFromUnknown, startWithGenerated } from '../application/start-quiz.js'
 import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
 import { createBrowserStorage } from '../infrastructure/browser-storage.js'
@@ -25,7 +26,13 @@ const openLocalStorage = () => {
 const root = document.getElementById('app')
 const storage = createBrowserStorage(openLocalStorage())
 const random = Math.random
-const deps = { bank: loadQuestionBank(), history: storage, random, generator: null }
+const deps = {
+  bank: loadQuestionBank(),
+  history: storage,
+  labels: storage,
+  random,
+  generator: null,
+}
 
 let settings = storage.loadSettings()
 let pane = 0
@@ -53,11 +60,13 @@ const showHome = () => {
   home = homeScreen({
     settings,
     savedSession,
+    countUnknown: () => unknownQuestions(deps, settings).length,
     onChange: (change) => {
       settings = { ...settings, ...change }
       storage.saveSettings(settings)
     },
     onStart: () => showQuiz(startFromBank(deps, settings)),
+    onStartUnknown: () => showQuiz(startFromUnknown(deps, settings)),
     onGenerate: generate,
     onResume: () => resume(savedSession),
     onSaveApp: () => saveApp(downloads),
@@ -74,6 +83,8 @@ const showQuiz = (session, { notice = null } = {}) => {
       session,
       notice,
       initialPane: pane,
+      getLabel: (question) => labelOf(deps, question),
+      onLabel: (question, label) => labelQuestion(deps, question, label),
       onUpdate: (updated) => {
         if (Session.isFinished(updated)) showResult(updated)
         else storage.saveSession(updated)
