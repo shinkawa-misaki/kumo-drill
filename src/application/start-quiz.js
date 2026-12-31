@@ -2,6 +2,7 @@ import { pickLeastRecent, planExam, selectQuestions } from '../domain/exam-compo
 import { startSession } from '../domain/quiz-session.js'
 import { shuffle } from '../domain/random.js'
 import { unknownAmong, unknownQuestions } from './label-question.js'
+import { mistakenQuestions } from './record-answer.js'
 
 const rememberBankQuestions = ({ bank, history }, questions) => {
   const bankIds = new Set(bank.map(({ id }) => id))
@@ -19,10 +20,9 @@ export const startFromBank = (deps, { count, includeAi }) => {
   return startSession(questions, { random })
 }
 
-/** 「わからない」を付けた問題だけで始める。count 問に足りなければ、ある分だけを出す */
-export const startFromUnknown = (deps, { count, includeAi }) => {
-  const { history, random } = deps
-  const questions = pickLeastRecent(unknownQuestions(deps, { includeAi }), count, {
+/** 絞り込んだ問題だけで始める。count 問に足りなければ、ある分だけを出す */
+const startFromSaved = ({ history, random }, candidates, count) => {
+  const questions = pickLeastRecent(candidates, count, {
     random,
     recentIds: history.recentIds(),
   })
@@ -30,6 +30,14 @@ export const startFromUnknown = (deps, { count, includeAi }) => {
   history.remember(questions.map(({ id }) => id))
   return startSession(shuffle(questions, random), { random })
 }
+
+/** 「わからない」を付けた問題だけで始める */
+export const startFromUnknown = (deps, settings) =>
+  startFromSaved(deps, unknownQuestions(deps, settings), settings.count)
+
+/** 最後に答えたときに、まちがえた問題だけで始める */
+export const startFromMistakes = (deps, settings) =>
+  startFromSaved(deps, mistakenQuestions(deps, settings), settings.count)
 
 /** 終わった挑戦の問題のうち、「わからない」を付けたものだけで再挑戦する */
 export const retryUnknown = (deps, { questions }) => {

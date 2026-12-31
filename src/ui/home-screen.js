@@ -1,14 +1,16 @@
 import { FULL_EXAM_COUNT, QUESTION_COUNTS } from '../domain/exam-domain.js'
 import { isFinished } from '../domain/quiz-session.js'
 import { h, mascot } from './dom.js'
-import { unknownButtonText } from './view-model.js'
+import { filteredButtonText } from './view-model.js'
 
 export const homeScreen = ({
   settings,
   savedSession,
+  countMistakes,
   countUnknown,
   onChange,
   onStart,
+  onStartMistakes,
   onStartUnknown,
   onGenerate,
   onResume,
@@ -42,27 +44,33 @@ export const homeScreen = ({
     confirmation.showModal()
   }
 
-  const unknownButton = h('button', {
-    class: 'button plain',
-    onclick: confirmFirst(onStartUnknown),
-  })
+  const filteredButton = (name, countAvailable, onclick) => {
+    const element = h('button', { class: 'button plain', onclick: confirmFirst(onclick) })
+    const refresh = () => {
+      const available = countAvailable()
+      element.textContent = filteredButtonText(name, available, settings.count)
+      element.disabled = available === 0
+    }
+    return { element, refresh }
+  }
+  const mistakes = filteredButton('まちがえた問題だけ', countMistakes, onStartMistakes)
+  const unknown = filteredButton('わからない問題だけ', countUnknown, onStartUnknown)
   const unknownNote = h(
     'p',
     { class: 'note' },
     '解答のあとに「わからない」を付けると、その問題だけを出せます。'
   )
-  const refreshUnknown = () => {
-    const available = countUnknown()
-    unknownButton.textContent = unknownButtonText(available, settings.count)
-    unknownButton.disabled = available === 0
-    unknownNote.hidden = available > 0
+  const refreshFiltered = () => {
+    mistakes.refresh()
+    unknown.refresh()
+    unknownNote.hidden = !unknown.element.disabled
   }
   const change = (changed) => {
     settings = { ...settings, ...changed }
     onChange(changed)
-    refreshUnknown()
+    refreshFiltered()
   }
-  refreshUnknown()
+  refreshFiltered()
 
   const generateButton = h(
     'button',
@@ -132,7 +140,8 @@ export const homeScreen = ({
           inProgress ? `つづきから（${progress}）` : '前回の結果を見る'
         ),
       h('button', { class: 'button', onclick: confirmFirst(onStart) }, 'スタート'),
-      unknownButton,
+      mistakes.element,
+      unknown.element,
       unknownNote,
       generateButton
     ),

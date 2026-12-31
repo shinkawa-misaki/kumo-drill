@@ -14,7 +14,7 @@ const questionOrNull = (raw) => {
 }
 
 /**
- * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベルを保存する。
+ * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベル・まちがえた問題を保存する。
  * 保存が禁止された環境でも画面を動かすため、失敗したときはメモリ上の値だけを使う。
  */
 export const createBrowserStorage = (area) => {
@@ -41,18 +41,31 @@ export const createBrowserStorage = (area) => {
     return Array.isArray(ids) ? ids : []
   }
 
-  const loadLabels = () => {
-    const entries = read('labels')
-    return (Array.isArray(entries) ? entries : [])
-      .filter((entry) => typeof entry?.id === 'string' && isLabel(entry.label))
-      .map(({ id, label, question }) => ({ id, label, question: questionOrNull(question) }))
+  /** 問題ごとの記録。同じ問題の記録は 1 つだけ持つ */
+  const questionEntries = (key, isValid = () => true) => {
+    const load = () => {
+      const entries = read(key)
+      return (Array.isArray(entries) ? entries : [])
+        .filter((entry) => typeof entry?.id === 'string' && isValid(entry))
+        .map((entry) => ({ ...entry, question: questionOrNull(entry.question) }))
+    }
+    const except = (id) => load().filter((entry) => entry.id !== id)
+    return {
+      load,
+      save: (entry) => write(key, [...except(entry.id), entry]),
+      remove: (id) => write(key, except(id)),
+    }
   }
-  const labelsExcept = (id) => loadLabels().filter((entry) => entry.id !== id)
+  const labels = questionEntries('labels', ({ label }) => isLabel(label))
+  const mistakes = questionEntries('mistakes')
 
   return {
-    loadLabels,
-    saveLabel: (entry) => write('labels', [...labelsExcept(entry.id), entry]),
-    removeLabel: (id) => write('labels', labelsExcept(id)),
+    loadLabels: labels.load,
+    saveLabel: labels.save,
+    removeLabel: labels.remove,
+    loadMistakes: mistakes.load,
+    saveMistake: mistakes.save,
+    removeMistake: mistakes.remove,
     recentIds,
     remember: (ids) => {
       const added = new Set(ids)

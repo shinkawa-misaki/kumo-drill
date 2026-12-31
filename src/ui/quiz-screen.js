@@ -25,6 +25,7 @@ export const quizScreen = ({
   notice,
   getLabel,
   onLabel,
+  onAnswer,
   onUpdate,
   onPaneChange,
   onQuit,
@@ -130,6 +131,7 @@ export const quizScreen = ({
           disabled: answered,
           onclick: () => {
             update(Session.answer(session, index))
+            onAnswer(question, index)
             renderChoices()
             syncLabel()
             const result = panes[0].querySelector('.result')

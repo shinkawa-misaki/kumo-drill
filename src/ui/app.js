@@ -4,9 +4,11 @@ import {
   unknownAmong,
   unknownQuestions,
 } from '../application/label-question.js'
+import { mistakenQuestions, recordAnswer } from '../application/record-answer.js'
 import {
   retryUnknown,
   startFromBank,
+  startFromMistakes,
   startFromUnknown,
   startWithGenerated,
 } from '../application/start-quiz.js'
@@ -40,6 +42,7 @@ const deps = {
   bank: loadQuestionBank(),
   history: storage,
   labels: storage,
+  mistakes: storage,
   random,
   generator: null,
 }
@@ -70,12 +73,14 @@ const showHome = () => {
   home = homeScreen({
     settings,
     savedSession,
+    countMistakes: () => mistakenQuestions(deps, settings).length,
     countUnknown: () => unknownQuestions(deps, settings).length,
     onChange: (change) => {
       settings = { ...settings, ...change }
       storage.saveSettings(settings)
     },
     onStart: () => showQuiz(startFromBank(deps, settings)),
+    onStartMistakes: () => showQuiz(startFromMistakes(deps, settings)),
     onStartUnknown: () => showQuiz(startFromUnknown(deps, settings)),
     onGenerate: generate,
     onResume: () => resume(savedSession),
@@ -95,6 +100,7 @@ const showQuiz = (session, { notice = null } = {}) => {
       initialPane: pane,
       getLabel: (question) => labelOf(deps, question),
       onLabel: (question, label) => labelQuestion(deps, question, label),
+      onAnswer: (question, choiceIndex) => recordAnswer(deps, question, choiceIndex),
       onUpdate: (updated) => {
         if (Session.isFinished(updated)) showResult(updated)
         else storage.saveSession(updated)
