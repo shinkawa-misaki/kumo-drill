@@ -83,3 +83,14 @@ test('別のタブで保存した記録を、古い値で上書きしないこ�
   tabA.remember(['c'])
   assert.deepEqual(tabB.recentIds(), ['a', 'b', 'c'])
 })
+
+test('「ブラウザのまま使う」を選んだことを、開き直しても覚えていること', () => {
+  const values = new Map()
+  const area = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }
+  assert.equal(createBrowserStorage(area).isInstallSkipped(), false)
+  createBrowserStorage(area).skipInstall()
+  assert.equal(createBrowserStorage(area).isInstallSkipped(), true)
+})

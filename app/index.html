@@ -63,7 +63,6 @@ button {
 }
 
 h1:focus,
-.install h2:focus,
 .result:focus {
   outline: none;
 }
@@ -221,13 +220,66 @@ progress::-moz-progress-bar {
   display: none !important;
 }
 
-.install {
-  text-align: center;
-  text-wrap: balance;
+.install-screen .mascot {
+  width: 130px;
 }
 
-.install h2 {
-  font: 400 18px/1.3 var(--title);
+.install-screen h1 {
+  font-size: clamp(24px, 7vw, 36px);
+}
+
+.install-screen h2,
+.others summary {
+  font: 400 16px/1.4 var(--title);
+}
+
+.guide {
+  display: grid;
+  gap: 10px;
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+  counter-increment: step;
+}
+
+.steps li::before {
+  display: grid;
+  box-sizing: border-box;
+  place-content: center;
+  height: 30px;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  content: counter(step);
+  font: 400 14px/1 var(--title);
+}
+
+/* details を grid にすると、閉じたときの余白が残るブラウザがある */
+.others {
+  display: block;
+  padding-block: 6px;
+}
+
+.others .guide {
+  margin-block: 12px 18px;
+}
+
+.others summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
 }
 
 legend {
@@ -1079,6 +1131,9 @@ dialog .actions {
         };
       },
       saveSettings: (settings2) => write("settings", settings2),
+      /** 「ブラウザのまま使う」を選んだか。選んだあとは、開くたびに案内を出さない */
+      isInstallSkipped: () => read("install-skipped") === true,
+      skipInstall: () => write("install-skipped", true),
       loadSession: () => {
         try {
           return restoreSession(read("session"));
@@ -1734,17 +1789,48 @@ ${KIND_INSTRUCTIONS[kind]}
     value: remembered,
     percent: Math.round(remembered / total * 100)
   } : { label: "4択の正解", value: correct, percent };
-  var INSTALL_STEPS = {
-    ios: "Safari でこのページを開き、共有ボタン（□に↑）→「ホーム画面に追加」",
-    android: "Chrome でこのページを開き、メニュー（︙）→「ホーム画面に追加」→「インストール」",
-    "mac-safari": "メニューの「ファイル」→「Dock に追加」",
-    pc: "Chrome か Edge でこのページを開き、アドレスバーの右のインストールのアイコンを押す"
-  };
-  var installGuide = (platform) => ({
-    steps: INSTALL_STEPS[platform],
-    // Safari では、入れたアプリとブラウザで記録の置き場が分かれる
-    note: ["ios", "mac-safari"].includes(platform) ? "入れたアプリの記録は、このページの記録とは別になります。" : "入れたあとは、アプリの一覧から開けます。"
-  });
+  var SHARED_RECORD = "記録は、このブラウザで使っていた分を引き継ぎます。";
+  var SEPARATE_RECORD = "入れたアプリの記録は、このブラウザの記録とは別になります。";
+  var INSTALL_GUIDES = [
+    {
+      platform: "ios",
+      name: "iPhone・iPad",
+      steps: [
+        "Safari でこのページを開く",
+        "共有ボタン（□に↑）を押す",
+        "「ホーム画面に追加」を選び、「追加」を押す"
+      ],
+      note: SEPARATE_RECORD
+    },
+    {
+      platform: "android",
+      name: "Android",
+      steps: [
+        "Chrome でこのページを開く",
+        "右上のメニュー（︙）を押す",
+        "「ホーム画面に追加」を選び、「インストール」を押す"
+      ],
+      note: SHARED_RECORD
+    },
+    {
+      platform: "pc",
+      name: "パソコンの Chrome・Edge",
+      steps: [
+        "Chrome か Edge でこのページを開く",
+        "アドレスバーの右の、インストールのアイコンを押す",
+        "「インストール」を押す"
+      ],
+      note: SHARED_RECORD
+    },
+    {
+      platform: "mac-safari",
+      name: "Mac の Safari",
+      steps: ["メニューの「ファイル」を開く", "「Dock に追加」を選び、「追加」を押す"],
+      note: SEPARATE_RECORD
+    }
+  ];
+  var installGuide = (platform) => INSTALL_GUIDES.find((guide) => guide.platform === platform);
+  var otherInstallGuides = (platform) => INSTALL_GUIDES.filter((guide) => guide.platform !== platform);
 
   // src/ui/home-screen.js
   var homeScreen = ({
@@ -1759,7 +1845,7 @@ ${KIND_INSTRUCTIONS[kind]}
     onGenerate,
     onResume,
     onSaveApp,
-    onInstall
+    onShowInstall
   }) => {
     const saveMessage = h("p", { class: "note", role: "status" });
     const inProgress = Boolean(savedSession) && !isFinished(savedSession);
@@ -1830,18 +1916,10 @@ ${KIND_INSTRUCTIONS[kind]}
       "アプリを端末に保存"
     );
     const offlineNote = h("p", { class: "note", hidden: true }, "準備完了！ 通信がなくても使えます。");
-    const title = h("h1", { tabindex: "-1" }, "くもドリル");
-    const installButton = h("button", { class: "button", onclick: onInstall }, "インストール");
-    const installTitle = h("h2", { id: "install-title", tabindex: "-1" }, "アプリとして入れる");
-    const installSteps = h("p", {});
-    const installNote = h("p", { class: "detail" });
-    const installPanel = h(
-      "section",
-      { class: "panel install", hidden: true, "aria-labelledby": "install-title" },
-      installTitle,
-      installButton,
-      installSteps,
-      installNote
+    const installButton = h(
+      "button",
+      { class: "link", hidden: true, onclick: onShowInstall },
+      "アプリとして入れる"
     );
     const counts = QUESTION_COUNTS.map(
       (count) => h(
@@ -1864,10 +1942,9 @@ ${KIND_INSTRUCTIONS[kind]}
         "header",
         { class: "hero" },
         mascot("happy"),
-        title,
+        h("h1", { tabindex: "-1" }, "くもドリル"),
         h("p", {}, "AWS SAA（SAA-C03）を、4択とカードでさくっと。")
       ),
-      installPanel,
       h(
         "section",
         { class: "panel" },
@@ -1898,6 +1975,7 @@ ${KIND_INSTRUCTIONS[kind]}
         unknownNote,
         generateButton
       ),
+      installButton,
       saveButton,
       saveMessage,
       offlineNote,
@@ -1908,27 +1986,71 @@ ${KIND_INSTRUCTIONS[kind]}
       ),
       confirmation
     );
-    const showInstall = (install) => {
-      const wasFocused = document.activeElement === installButton;
-      installPanel.hidden = install === null || install.installed;
-      if (!installPanel.hidden) {
-        const { steps, note } = installGuide(install.platform);
-        installButton.hidden = !install.canPrompt;
-        installSteps.hidden = install.canPrompt;
-        installSteps.textContent = steps;
-        installNote.textContent = note;
-      }
-      if (!wasFocused || !installPanel.hidden && !installButton.hidden) return;
-      const heading = installPanel.hidden ? title : installTitle;
-      heading.focus({ preventScroll: true });
-    };
     const setAvailable = ({ generate: generate2, save, offline, install }) => {
       generateButton.hidden = !generate2;
       saveButton.hidden = !save;
       offlineNote.hidden = !offline;
-      showInstall(install);
+      installButton.hidden = !install;
     };
     return { element, setAvailable };
+  };
+
+  // src/ui/install-screen.js
+  var stepList = (steps) => h(
+    "ol",
+    { class: "steps" },
+    steps.map((step) => h("li", {}, step))
+  );
+  var installScreen = ({ state, onInstall, onSkip }) => {
+    const guide = installGuide(state.platform);
+    const title = h("h1", { tabindex: "-1" });
+    const lead = h("p", {});
+    const installButton = h("button", { class: "button", onclick: onInstall }, "インストール");
+    const steps = h(
+      "div",
+      { class: "guide" },
+      h("h2", {}, `${guide.name}での入れ方`),
+      stepList(guide.steps)
+    );
+    const panel = h(
+      "section",
+      { class: "panel" },
+      installButton,
+      steps,
+      h("p", { class: "detail" }, guide.note)
+    );
+    const others = h(
+      "details",
+      { class: "panel others" },
+      h("summary", {}, "ほかの端末での入れ方"),
+      otherInstallGuides(state.platform).map(
+        ({ name, steps: steps2 }) => h("div", { class: "guide" }, h("h2", {}, name), stepList(steps2))
+      )
+    );
+    const element = h(
+      "main",
+      { class: "screen install-screen" },
+      h("header", { class: "hero" }, mascot("happy"), title, lead),
+      panel,
+      others,
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { class: "link", onclick: onSkip }, "ブラウザのまま使う")
+      )
+    );
+    const setState = ({ installed, canPrompt }) => {
+      const wasFocused = document.activeElement === installButton;
+      title.textContent = installed ? "入りました！" : "くもドリルを入れる";
+      lead.textContent = installed ? "この画面は閉じて、入れたアプリから開いてください。" : "ホーム画面やアプリの一覧から、すぐに開けます。";
+      installButton.hidden = !canPrompt;
+      steps.hidden = canPrompt;
+      panel.hidden = installed;
+      others.hidden = installed;
+      if (wasFocused && (installed || !canPrompt)) title.focus({ preventScroll: true });
+    };
+    setState(state);
+    return { element, setState };
   };
 
   // src/ui/quiz-screen.js
@@ -2235,14 +2357,20 @@ ${KIND_INSTRUCTIONS[kind]}
   var downloads = null;
   var offlineReady = false;
   var home = null;
+  var installing = null;
   var installable = document.querySelector('link[rel="manifest"]') !== null;
-  var installer = installable ? watchInstall(window, () => refreshAvailable()) : null;
+  var installer = installable ? watchInstall(window, () => refreshInstall()) : null;
+  var canInstall = () => installer !== null && !installer.state().installed;
   var refreshAvailable = () => home?.setAvailable({
     generate: deps.generator !== null,
     save: downloads !== null,
     offline: offlineReady,
-    install: installer?.state() ?? null
+    install: canInstall()
   });
+  var refreshInstall = () => {
+    refreshAvailable();
+    installing?.setState(installer.state());
+  };
   var show = (name, element) => {
     screen = name;
     root.replaceChildren(element);
@@ -2266,10 +2394,21 @@ ${KIND_INSTRUCTIONS[kind]}
       onGenerate: generate,
       onResume: () => resume(savedSession),
       onSaveApp: () => saveApp(downloads),
-      onInstall: () => installer.install()
+      onShowInstall: showInstall
     });
     refreshAvailable();
     show("home", home.element);
+  };
+  var showInstall = () => {
+    installing = installScreen({
+      state: installer.state(),
+      onInstall: () => installer.install(),
+      onSkip: () => {
+        storage.skipInstall();
+        showHome();
+      }
+    });
+    show("install", installing.element);
   };
   var showQuiz = (session, { notice = null } = {}) => {
     storage.saveSession(session);
@@ -2356,6 +2495,7 @@ ${KIND_INSTRUCTIONS[kind]}
     const session = ["quiz", "result"].includes(previous2?.screen) ? storage.loadSession() : null;
     pane = previous2?.pane === 1 ? 1 : 0;
     if (session) resume(session);
+    else if (canInstall() && !storage.isInstallSkipped()) showInstall();
     else showHome();
     loadFonts();
     connectOffline();

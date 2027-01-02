@@ -21,6 +21,7 @@ import { prepareOffline } from '../infrastructure/offline.js'
 import { loadQuestionBank } from '../infrastructure/question-bank.js'
 import { generatingScreen } from './generating-screen.js'
 import { homeScreen } from './home-screen.js'
+import { installScreen } from './install-screen.js'
 import { quizScreen } from './quiz-screen.js'
 import { resultScreen } from './result-screen.js'
 import { generationNotice } from './view-model.js'
@@ -54,18 +55,26 @@ let screen = 'home'
 let downloads = null
 let offlineReady = false
 let home = null
+let installing = null
 
 // 端末に入れて使う版の目印。sw.js も、この版だけに置く
 const installable = document.querySelector('link[rel="manifest"]') !== null
-const installer = installable ? watchInstall(window, () => refreshAvailable()) : null
+const installer = installable ? watchInstall(window, () => refreshInstall()) : null
+
+const canInstall = () => installer !== null && !installer.state().installed
 
 const refreshAvailable = () =>
   home?.setAvailable({
     generate: deps.generator !== null,
     save: downloads !== null,
     offline: offlineReady,
-    install: installer?.state() ?? null,
+    install: canInstall(),
   })
+
+const refreshInstall = () => {
+  refreshAvailable()
+  installing?.setState(installer.state())
+}
 
 const show = (name, element) => {
   screen = name
@@ -91,10 +100,22 @@ const showHome = () => {
     onGenerate: generate,
     onResume: () => resume(savedSession),
     onSaveApp: () => saveApp(downloads),
-    onInstall: () => installer.install(),
+    onShowInstall: showInstall,
   })
   refreshAvailable()
   show('home', home.element)
+}
+
+const showInstall = () => {
+  installing = installScreen({
+    state: installer.state(),
+    onInstall: () => installer.install(),
+    onSkip: () => {
+      storage.skipInstall()
+      showHome()
+    },
+  })
+  show('install', installing.element)
 }
 
 const showQuiz = (session, { notice = null } = {}) => {
@@ -196,6 +217,7 @@ const start = (previous) => {
   const session = ['quiz', 'result'].includes(previous?.screen) ? storage.loadSession() : null
   pane = previous?.pane === 1 ? 1 : 0
   if (session) resume(session)
+  else if (canInstall() && !storage.isInstallSkipped()) showInstall()
   else showHome()
   loadFonts()
   connectOffline()

@@ -35,18 +35,52 @@ export const resultHeadline = ({ total, correct, percent, unanswered, remembered
       }
     : { label: '4択の正解', value: correct, percent }
 
-const INSTALL_STEPS = {
-  ios: 'Safari でこのページを開き、共有ボタン（□に↑）→「ホーム画面に追加」',
-  android: 'Chrome でこのページを開き、メニュー（︙）→「ホーム画面に追加」→「インストール」',
-  'mac-safari': 'メニューの「ファイル」→「Dock に追加」',
-  pc: 'Chrome か Edge でこのページを開き、アドレスバーの右のインストールのアイコンを押す',
-}
+const SHARED_RECORD = '記録は、このブラウザで使っていた分を引き継ぎます。'
+// Safari では、入れたアプリとブラウザで記録の置き場が分かれる
+const SEPARATE_RECORD = '入れたアプリの記録は、このブラウザの記録とは別になります。'
+
+const INSTALL_GUIDES = [
+  {
+    platform: 'ios',
+    name: 'iPhone・iPad',
+    steps: [
+      'Safari でこのページを開く',
+      '共有ボタン（□に↑）を押す',
+      '「ホーム画面に追加」を選び、「追加」を押す',
+    ],
+    note: SEPARATE_RECORD,
+  },
+  {
+    platform: 'android',
+    name: 'Android',
+    steps: [
+      'Chrome でこのページを開く',
+      '右上のメニュー（︙）を押す',
+      '「ホーム画面に追加」を選び、「インストール」を押す',
+    ],
+    note: SHARED_RECORD,
+  },
+  {
+    platform: 'pc',
+    name: 'パソコンの Chrome・Edge',
+    steps: [
+      'Chrome か Edge でこのページを開く',
+      'アドレスバーの右の、インストールのアイコンを押す',
+      '「インストール」を押す',
+    ],
+    note: SHARED_RECORD,
+  },
+  {
+    platform: 'mac-safari',
+    name: 'Mac の Safari',
+    steps: ['メニューの「ファイル」を開く', '「Dock に追加」を選び、「追加」を押す'],
+    note: SEPARATE_RECORD,
+  },
+]
 
 /** 端末に入れる手順と、入れる前に知っておくこと */
-export const installGuide = (platform) => ({
-  steps: INSTALL_STEPS[platform],
-  // Safari では、入れたアプリとブラウザで記録の置き場が分かれる
-  note: ['ios', 'mac-safari'].includes(platform)
-    ? '入れたアプリの記録は、このページの記録とは別になります。'
-    : '入れたあとは、アプリの一覧から開けます。',
-})
+export const installGuide = (platform) =>
+  INSTALL_GUIDES.find((guide) => guide.platform === platform)
+
+export const otherInstallGuides = (platform) =>
+  INSTALL_GUIDES.filter((guide) => guide.platform !== platform)

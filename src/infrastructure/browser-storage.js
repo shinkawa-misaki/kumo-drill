@@ -79,6 +79,9 @@ export const createBrowserStorage = (area) => {
       }
     },
     saveSettings: (settings) => write('settings', settings),
+    /** 「ブラウザのまま使う」を選んだか。選んだあとは、開くたびに案内を出さない */
+    isInstallSkipped: () => read('install-skipped') === true,
+    skipInstall: () => write('install-skipped', true),
     loadSession: () => {
       try {
         return restoreSession(read('session'))

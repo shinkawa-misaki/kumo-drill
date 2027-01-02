@@ -4,6 +4,7 @@ import {
   filteredButtonText,
   generationNotice,
   installGuide,
+  otherInstallGuides,
   paneAt,
   resultHeadline,
 } from '../src/ui/view-model.js'
@@ -64,11 +65,16 @@ test('絞り込んだ問題が設定した問題数より多いときだけ、�
 })
 
 test('端末に合った入れ方を示し、記録が分かれる端末ではそれも伝えること', () => {
-  assert.match(installGuide('ios').steps, /Safari.*ホーム画面に追加/)
-  assert.match(installGuide('ios').note, /別/)
-  assert.match(installGuide('mac-safari').steps, /Dock/)
-  assert.match(installGuide('mac-safari').note, /別/)
-  assert.match(installGuide('android').steps, /Chrome/)
-  assert.doesNotMatch(installGuide('android').note, /別/)
-  assert.match(installGuide('pc').steps, /アドレスバー/)
+  const stepsOf = (platform) => installGuide(platform).steps.join()
+  assert.match(stepsOf('ios'), /Safari.*ホーム画面に追加/)
+  assert.match(stepsOf('android'), /Chrome.*ホーム画面に追加/)
+  assert.match(stepsOf('pc'), /アドレスバー/)
+  assert.match(stepsOf('mac-safari'), /Dock/)
+  for (const platform of ['ios', 'mac-safari']) assert.match(installGuide(platform).note, /別/)
+  for (const platform of ['android', 'pc']) assert.doesNotMatch(installGuide(platform).note, /別/)
+})
+
+test('ほかの端末での入れ方には、いまの端末を含めないこと', () => {
+  const platforms = otherInstallGuides('ios').map(({ platform }) => platform)
+  assert.deepEqual(platforms, ['android', 'pc', 'mac-safari'])
 })

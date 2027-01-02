@@ -1,7 +1,7 @@
 import { FULL_EXAM_COUNT, QUESTION_COUNTS } from '../domain/exam-domain.js'
 import { isFinished } from '../domain/quiz-session.js'
 import { h, mascot } from './dom.js'
-import { filteredButtonText, installGuide } from './view-model.js'
+import { filteredButtonText } from './view-model.js'
 
 export const homeScreen = ({
   settings,
@@ -15,7 +15,7 @@ export const homeScreen = ({
   onGenerate,
   onResume,
   onSaveApp,
-  onInstall,
+  onShowInstall,
 }) => {
   const saveMessage = h('p', { class: 'note', role: 'status' })
   const inProgress = Boolean(savedSession) && !isFinished(savedSession)
@@ -90,18 +90,10 @@ export const homeScreen = ({
     'アプリを端末に保存'
   )
   const offlineNote = h('p', { class: 'note', hidden: true }, '準備完了！ 通信がなくても使えます。')
-  const title = h('h1', { tabindex: '-1' }, 'くもドリル')
-  const installButton = h('button', { class: 'button', onclick: onInstall }, 'インストール')
-  const installTitle = h('h2', { id: 'install-title', tabindex: '-1' }, 'アプリとして入れる')
-  const installSteps = h('p', {})
-  const installNote = h('p', { class: 'detail' })
-  const installPanel = h(
-    'section',
-    { class: 'panel install', hidden: true, 'aria-labelledby': 'install-title' },
-    installTitle,
-    installButton,
-    installSteps,
-    installNote
+  const installButton = h(
+    'button',
+    { class: 'link', hidden: true, onclick: onShowInstall },
+    'アプリとして入れる'
   )
   const counts = QUESTION_COUNTS.map((count) =>
     h(
@@ -125,10 +117,9 @@ export const homeScreen = ({
       'header',
       { class: 'hero' },
       mascot('happy'),
-      title,
+      h('h1', { tabindex: '-1' }, 'くもドリル'),
       h('p', {}, 'AWS SAA（SAA-C03）を、4択とカードでさくっと。')
     ),
-    installPanel,
     h(
       'section',
       { class: 'panel' },
@@ -160,6 +151,7 @@ export const homeScreen = ({
       unknownNote,
       generateButton
     ),
+    installButton,
     saveButton,
     saveMessage,
     offlineNote,
@@ -171,28 +163,12 @@ export const homeScreen = ({
     confirmation
   )
 
-  const showInstall = (install) => {
-    const wasFocused = document.activeElement === installButton
-    installPanel.hidden = install === null || install.installed
-    if (!installPanel.hidden) {
-      const { steps, note } = installGuide(install.platform)
-      installButton.hidden = !install.canPrompt
-      installSteps.hidden = install.canPrompt
-      installSteps.textContent = steps
-      installNote.textContent = note
-    }
-    // 押したボタンが消えると、キーボードや読み上げの位置が失われるため、近くの見出しに移す
-    if (!wasFocused || (!installPanel.hidden && !installButton.hidden)) return
-    const heading = installPanel.hidden ? title : installTitle
-    heading.focus({ preventScroll: true })
-  }
-
   /** 使えるようになった機能のボタンだけを出す。作り直すと、操作中のフォーカスが外れる */
   const setAvailable = ({ generate, save, offline, install }) => {
     generateButton.hidden = !generate
     saveButton.hidden = !save
     offlineNote.hidden = !offline
-    showInstall(install)
+    installButton.hidden = !install
   }
   return { element, setAvailable }
 }
