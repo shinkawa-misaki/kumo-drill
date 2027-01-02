@@ -3,7 +3,6 @@
   "short_name": "くもドリル",
   "description": "AWS SAA（SAA-C03）を、4択とカードで学ぶアプリ",
   "lang": "ja",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

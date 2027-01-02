@@ -36,3 +36,19 @@ export const resultHeadline = ({ total, correct, percent, unanswered, remembered
         percent: Math.round((remembered / total) * 100),
       }
     : { label: '4択の正解', value: correct, percent }
+
+const INSTALL_STEPS = {
+  ios: 'Safari でこのページを開き、共有ボタン（□に↑）→「ホーム画面に追加」',
+  android: 'Chrome でこのページを開き、メニュー（︙）→「ホーム画面に追加」→「インストール」',
+  'mac-safari': 'メニューの「ファイル」→「Dock に追加」',
+  pc: 'Chrome か Edge でこのページを開き、アドレスバーの右のインストールのアイコンを押す',
+}
+
+/** 端末に入れる手順と、入れる前に知っておくこと */
+export const installGuide = (platform) => ({
+  steps: INSTALL_STEPS[platform],
+  // Safari では、入れたアプリとブラウザで記録の置き場が分かれる
+  note: ['ios', 'mac-safari'].includes(platform)
+    ? '入れたアプリの記録は、このページの記録とは別になります。'
+    : '入れたあとは、アプリの一覧から開けます。',
+})

@@ -1,7 +1,7 @@
 import { FULL_EXAM_COUNT, QUESTION_COUNTS } from '../domain/exam-domain.js'
 import { isFinished } from '../domain/quiz-session.js'
 import { h, mascot } from './dom.js'
-import { filteredButtonText } from './view-model.js'
+import { filteredButtonText, installGuide } from './view-model.js'
 
 export const homeScreen = ({
   settings,
@@ -15,6 +15,7 @@ export const homeScreen = ({
   onGenerate,
   onResume,
   onSaveApp,
+  onInstall,
 }) => {
   const saveMessage = h('p', { class: 'note', role: 'status' })
   const inProgress = Boolean(savedSession) && !isFinished(savedSession)
@@ -89,6 +90,17 @@ export const homeScreen = ({
     'アプリを端末に保存'
   )
   const offlineNote = h('p', { class: 'note', hidden: true }, '準備完了！ 通信がなくても使えます。')
+  const installButton = h('button', { class: 'button', onclick: onInstall }, 'インストール')
+  const installSteps = h('p', {})
+  const installNote = h('p', { class: 'detail' })
+  const installPanel = h(
+    'section',
+    { class: 'panel install', hidden: true, 'aria-labelledby': 'install-title' },
+    h('h2', { id: 'install-title' }, 'アプリとして入れる'),
+    installButton,
+    installSteps,
+    installNote
+  )
   const counts = QUESTION_COUNTS.map((count) =>
     h(
       'label',
@@ -114,6 +126,7 @@ export const homeScreen = ({
       h('h1', { tabindex: '-1' }, 'くもドリル'),
       h('p', {}, 'AWS SAA（SAA-C03）を、4択とカードでさくっと。')
     ),
+    installPanel,
     h(
       'section',
       { class: 'panel' },
@@ -157,10 +170,17 @@ export const homeScreen = ({
   )
 
   /** 使えるようになった機能のボタンだけを出す。作り直すと、操作中のフォーカスが外れる */
-  const setAvailable = ({ generate, save, offline }) => {
+  const setAvailable = ({ generate, save, offline, install }) => {
     generateButton.hidden = !generate
     saveButton.hidden = !save
     offlineNote.hidden = !offline
+    installPanel.hidden = install === null || install.installed
+    if (installPanel.hidden) return
+    const { steps, note } = installGuide(install.platform)
+    installButton.hidden = !install.canPrompt
+    installSteps.hidden = install.canPrompt
+    installSteps.textContent = steps
+    installNote.textContent = note
   }
   return { element, setAvailable }
 }

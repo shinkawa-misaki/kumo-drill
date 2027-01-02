@@ -16,6 +16,7 @@ import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
 import { createBrowserStorage } from '../infrastructure/browser-storage.js'
 import { createClaudeQuestionGenerator } from '../infrastructure/claude-question-generator.js'
+import { watchInstall } from '../infrastructure/install.js'
 import { prepareOffline } from '../infrastructure/offline.js'
 import { loadQuestionBank } from '../infrastructure/question-bank.js'
 import { generatingScreen } from './generating-screen.js'
@@ -54,11 +55,16 @@ let downloads = null
 let offlineReady = false
 let home = null
 
+// 端末に入れて使う版の目印。sw.js も、この版だけに置く
+const installable = document.querySelector('link[rel="manifest"]') !== null
+const installer = installable ? watchInstall(window, () => refreshAvailable()) : null
+
 const refreshAvailable = () =>
   home?.setAvailable({
     generate: deps.generator !== null,
     save: downloads !== null,
     offline: offlineReady,
+    install: installer?.state() ?? null,
   })
 
 const show = (name, element) => {
@@ -85,6 +91,7 @@ const showHome = () => {
     onGenerate: generate,
     onResume: () => resume(savedSession),
     onSaveApp: () => saveApp(downloads),
+    onInstall: () => installer.install(),
   })
   refreshAvailable()
   show('home', home.element)
@@ -167,9 +174,8 @@ const connectClaude = async (name, enable) => {
   refreshAvailable()
 }
 
-// sw.js は、ホーム画面に入れて使う版だけに置く
 const connectOffline = async () => {
-  if (!document.querySelector('link[rel="manifest"]')) return
+  if (!installable) return
   offlineReady = await prepareOffline(navigator)
   refreshAvailable()
 }

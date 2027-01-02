@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generationNotice, paneAt, resultHeadline, filteredButtonText } from '../src/ui/view-model.js'
+import {
+  filteredButtonText,
+  generationNotice,
+  installGuide,
+  paneAt,
+  resultHeadline,
+} from '../src/ui/view-model.js'
 
 test('指を離した位置に近いほうの画面を選ぶこと', () => {
   assert.equal(paneAt(0, 390), 0)
@@ -52,4 +58,14 @@ test('絞り込んだ問題が設定した問題数より多いときだけ、�
   assert.equal(filteredButtonText('わからない問題だけ', 0, 10), 'わからない問題だけ（0問）')
   assert.equal(filteredButtonText('わからない問題だけ', 10, 10), 'わからない問題だけ（10問）')
   assert.equal(filteredButtonText('わからない問題だけ', 23, 10), 'わからない問題だけ（23問から10問）')
+})
+
+test('端末に合った入れ方を示し、記録が分かれる端末ではそれも伝えること', () => {
+  assert.match(installGuide('ios').steps, /Safari.*ホーム画面に追加/)
+  assert.match(installGuide('ios').note, /別/)
+  assert.match(installGuide('mac-safari').steps, /Dock/)
+  assert.match(installGuide('mac-safari').note, /別/)
+  assert.match(installGuide('android').steps, /Chrome/)
+  assert.doesNotMatch(installGuide('android').note, /別/)
+  assert.match(installGuide('pc').steps, /アドレスバー/)
 })

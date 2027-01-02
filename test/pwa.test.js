@@ -54,3 +54,8 @@ test('アイコンのファイルがすべてあり、置く場所を選ばな�
   const icons = [...manifest.icons.map(({ src }) => src), 'icons/apple-touch-icon.png']
   for (const icon of icons) await access(new URL(`../pwa/${icon}`, import.meta.url))
 })
+
+test('同じドメインのほかのアプリと同じものとみなされる id を書かないこと', () => {
+  // id はドメインの直下を基準に解決されるため、'./' ではどのアプリも同じになる。なければ start_url が使われる
+  assert.equal(manifest.id, undefined)
+})
