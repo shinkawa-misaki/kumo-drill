@@ -1,5 +1,5 @@
 import { FULL_EXAM_COUNT, QUESTION_COUNTS } from '../domain/exam-domain.js'
-import { isFinished } from '../domain/quiz-session.js'
+import { confirmStart } from './confirm-start.js'
 import { h, mascot } from './dom.js'
 import { filteredButtonText } from './view-model.js'
 
@@ -16,34 +16,10 @@ export const homeScreen = ({
   onResume,
   onSaveApp,
   onShowInstall,
+  onShowRecords,
 }) => {
   const saveMessage = h('p', { class: 'note', role: 'status' })
-  const inProgress = Boolean(savedSession) && !isFinished(savedSession)
-  const progress = inProgress && `${savedSession.position + 1} / ${savedSession.questions.length}`
-
-  // 途中の挑戦は 1 つしか残せないため、消す前に確かめる
-  let startNew = null
-  const confirmation = h(
-    'dialog',
-    { 'aria-labelledby': 'confirm-title' },
-    h('h2', { id: 'confirm-title' }, '新しく始める？'),
-    h('p', {}, `途中の挑戦（${progress}）は消えます。`),
-    h(
-      'div',
-      { class: 'actions' },
-      h('button', { class: 'button', onclick: () => closeThen(startNew) }, '新しく始める'),
-      h('button', { class: 'button plain', onclick: () => confirmation.close() }, 'もどる')
-    )
-  )
-  const closeThen = (action) => {
-    confirmation.close()
-    action()
-  }
-  const confirmFirst = (action) => () => {
-    if (!inProgress) return action()
-    startNew = action
-    confirmation.showModal()
-  }
+  const { dialog, confirmFirst, progress } = confirmStart(savedSession)
 
   const filteredButton = (name, countAvailable, onclick) => {
     const element = h('button', { class: 'button plain', onclick: confirmFirst(onclick) })
@@ -143,12 +119,13 @@ export const homeScreen = ({
         h(
           'button',
           { class: 'button sky', onclick: onResume },
-          inProgress ? `つづきから（${progress}）` : '前回の結果を見る'
+          progress ? `つづきから（${progress}）` : '前回の結果を見る'
         ),
       h('button', { class: 'button', onclick: confirmFirst(onStart) }, 'スタート'),
       mistakes.element,
       unknown.element,
       unknownNote,
+      h('button', { class: 'button plain', onclick: onShowRecords }, 'きろくを見る'),
       generateButton
     ),
     installButton,
@@ -160,7 +137,7 @@ export const homeScreen = ({
       { class: 'note' },
       '問題は、公開された試験ガイドをもとにしたオリジナルです。実際の過去問ではありません。'
     ),
-    confirmation
+    dialog
   )
 
   /** 使えるようになった機能のボタンだけを出す。作り直すと、操作中のフォーカスが外れる */

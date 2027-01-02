@@ -9,9 +9,11 @@ import {
   retryUnknown,
   startFromBank,
   startFromMistakes,
+  startFromRecords,
   startFromUnknown,
   startWithGenerated,
 } from '../application/start-quiz.js'
+import { countRecords, recordedQuestions } from '../application/study-record.js'
 import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
 import { createBrowserStorage } from '../infrastructure/browser-storage.js'
@@ -23,6 +25,7 @@ import { generatingScreen } from './generating-screen.js'
 import { homeScreen } from './home-screen.js'
 import { installScreen } from './install-screen.js'
 import { quizScreen } from './quiz-screen.js'
+import { recordsScreen } from './records-screen.js'
 import { resultScreen } from './result-screen.js'
 import { generationNotice } from './view-model.js'
 
@@ -45,12 +48,14 @@ const deps = {
   history: storage,
   labels: storage,
   mistakes: storage,
+  corrects: storage,
   random,
   generator: null,
 }
 
 let settings = storage.loadSettings()
 let pane = 0
+let recordGroup = 'mistaken'
 let screen = 'home'
 let downloads = null
 let offlineReady = false
@@ -101,10 +106,30 @@ const showHome = () => {
     onResume: () => resume(savedSession),
     onSaveApp: () => saveApp(downloads),
     onShowInstall: showInstall,
+    onShowRecords: showRecords,
   })
   refreshAvailable()
   show('home', home.element)
 }
+
+const showRecords = () =>
+  show(
+    'records',
+    recordsScreen({
+      count: settings.count,
+      savedSession: storage.loadSession(),
+      initialGroup: recordGroup,
+      getCounts: () => countRecords(deps),
+      getQuestions: (group) => recordedQuestions(deps, group),
+      getLabel: (question) => labelOf(deps, question),
+      onLabel: (question, label) => labelQuestion(deps, question, label),
+      onGroupChange: (group) => {
+        recordGroup = group
+      },
+      onStart: (group) => showQuiz(startFromRecords(deps, group, settings.count)),
+      onHome: showHome,
+    })
+  )
 
 const showInstall = () => {
   installing = installScreen({

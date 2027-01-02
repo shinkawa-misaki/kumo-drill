@@ -20,10 +20,13 @@ export const unknownAmong = ({ labels }, questions) => {
   return questions.filter(({ id }) => unknownIds.has(id))
 }
 
-/** 「わからない」を付けた問題 */
-export const unknownQuestions = ({ bank, labels }, settings) =>
+/** 指定したラベルを付けた問題 */
+export const labeledQuestions = ({ bank, labels }, target, settings) =>
   toQuestions(
     bank,
-    labels.loadLabels().filter(({ label }) => label === 'unknown'),
+    labels.loadLabels().filter(({ label }) => label === target),
     settings
   )
+
+/** 「わからない」を付けた問題 */
+export const unknownQuestions = (deps, settings) => labeledQuestions(deps, 'unknown', settings)

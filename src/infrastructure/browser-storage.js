@@ -14,7 +14,7 @@ const questionOrNull = (raw) => {
 }
 
 /**
- * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベル・まちがえた問題を保存する。
+ * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベル・まちがえた問題・正解した問題を保存する。
  * 保存が禁止された環境でも画面を動かすため、失敗したときはメモリ上の値だけを使う。
  */
 export const createBrowserStorage = (area) => {
@@ -58,6 +58,7 @@ export const createBrowserStorage = (area) => {
   }
   const labels = questionEntries('labels', ({ label }) => isLabel(label))
   const mistakes = questionEntries('mistakes')
+  const corrects = questionEntries('corrects')
 
   return {
     loadLabels: labels.load,
@@ -66,6 +67,9 @@ export const createBrowserStorage = (area) => {
     loadMistakes: mistakes.load,
     saveMistake: mistakes.save,
     removeMistake: mistakes.remove,
+    loadCorrects: corrects.load,
+    saveCorrect: corrects.save,
+    removeCorrect: corrects.remove,
     recentIds,
     remember: (ids) => {
       const added = new Set(ids)

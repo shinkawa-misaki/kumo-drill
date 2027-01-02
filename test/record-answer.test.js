@@ -10,7 +10,13 @@ const setup = (saved = new Map()) => {
     getItem: (key) => saved.get(key) ?? null,
     setItem: (key, value) => saved.set(key, value),
   })
-  return { bank: fullPool(20), history: storage, mistakes: storage, random: seededRandom() }
+  return {
+    bank: fullPool(20),
+    history: storage,
+    mistakes: storage,
+    corrects: storage,
+    random: seededRandom(),
+  }
 }
 const ids = (items) => items.map(({ id }) => id).sort()
 const wrong = ({ answerIndex }) => (answerIndex + 1) % 4

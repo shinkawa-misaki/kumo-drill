@@ -1,19 +1,11 @@
-import { domainLabel } from '../domain/exam-domain.js'
-import { LABELS, labelText } from '../domain/label.js'
+import { labelText } from '../domain/label.js'
 import { isCorrect } from '../domain/question.js'
 import * as Session from '../domain/quiz-session.js'
 import { h } from './dom.js'
+import { labelButtons, questionTags, sourceLink, syncLabelButtons } from './question-parts.js'
 import { paneAt } from './view-model.js'
 
 const MODES = ['4択', 'カード']
-
-const questionTags = ({ kind, domain }) =>
-  h(
-    'p',
-    { class: 'tags' },
-    kind === 'ai' ? h('span', { class: 'tag ai' }, 'AI予想') : null,
-    h('span', { class: 'tag' }, domainLabel(domain))
-  )
 
 /**
  * 挑戦中の画面。左右のスワイプで、同じ問題の 4 択とカードを切り替える。
@@ -86,23 +78,10 @@ export const quizScreen = ({
     pager.scrollTo({ left: index * pager.clientWidth, behavior: reduced ? 'auto' : behavior })
   }
 
-  const labelButtons = (onSelect) =>
-    h(
-      'div',
-      { class: 'labels', role: 'group', 'aria-label': 'この問題のラベル' },
-      LABELS.map(({ id, text }) =>
-        h('button', { class: 'button plain', onclick: () => onSelect(id) }, text)
-      )
-    )
-
   // 作り直すと、押したボタンのフォーカスと、カードの表裏が失われるため、表示だけを変える
   const syncLabel = () => {
     const current = getLabel(Session.currentQuestion(session))
-    for (const group of pager.querySelectorAll('.labels')) {
-      LABELS.forEach(({ id }, i) =>
-        group.children[i].setAttribute('aria-pressed', String(id === current))
-      )
-    }
+    for (const group of pager.querySelectorAll('.labels')) syncLabelButtons(group, current)
     const note = panes[1].querySelector('.label-note')
     note.hidden = current === null
     note.textContent = current === null ? '' : `ラベル：${labelText(current)}`
@@ -152,12 +131,7 @@ export const quizScreen = ({
         { class: `result ${success ? 'success' : 'miss'}`, tabindex: '-1' },
         h('h3', {}, success ? 'せいかい！' : 'ざんねん…'),
         h('p', {}, question.explanation),
-        question.sourceUrl &&
-          h(
-            'a',
-            { href: question.sourceUrl, target: '_blank', rel: 'noopener noreferrer' },
-            'くわしく見る（AWS）'
-          ),
+        sourceLink(question),
         labelButtons(toggleLabel)
       )
 

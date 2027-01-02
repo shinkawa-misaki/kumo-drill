@@ -3,6 +3,7 @@ import { startSession } from '../domain/quiz-session.js'
 import { shuffle } from '../domain/random.js'
 import { unknownAmong, unknownQuestions } from './label-question.js'
 import { mistakenQuestions } from './record-answer.js'
+import { recordedQuestions } from './study-record.js'
 
 const rememberBankQuestions = ({ bank, history }, questions) => {
   const bankIds = new Set(bank.map(({ id }) => id))
@@ -38,6 +39,10 @@ export const startFromUnknown = (deps, settings) =>
 /** 最後に答えたときに、まちがえた問題だけで始める */
 export const startFromMistakes = (deps, settings) =>
   startFromSaved(deps, mistakenQuestions(deps, settings), settings.count)
+
+/** 記録の画面で選んだ分け方の問題だけで始める */
+export const startFromRecords = (deps, group, count) =>
+  startFromSaved(deps, recordedQuestions(deps, group), count)
 
 /** 終わった挑戦の問題のうち、「わからない」を付けたものだけで再挑戦する */
 export const retryUnknown = (deps, { questions }) => {

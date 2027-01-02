@@ -84,3 +84,10 @@ export const installGuide = (platform) =>
 
 export const otherInstallGuides = (platform) =>
   INSTALL_GUIDES.filter((guide) => guide.platform !== platform)
+
+/** 記録がないときに、どうすれば入るかを伝える */
+export const recordEmptyText = (group) =>
+  ({
+    mistaken: 'まだありません。4択でまちがえた問題が、ここに入ります。',
+    correct: 'まだありません。4択で正解した問題が、ここに入ります。',
+  }[group] ?? 'まだありません。解答のあとにラベルを付けると、ここに入ります。')

@@ -410,6 +410,100 @@ dialog .actions {
   margin-top: 20px;
 }
 
+/* きろく */
+.records-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.records-header .link {
+  justify-self: start;
+}
+
+.records-header h1 {
+  font: 400 24px/1.2 var(--title);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.group {
+  display: grid;
+  grid-column: span 2;
+  place-content: center;
+  min-height: 64px;
+  padding: 6px 4px;
+  background: var(--white);
+  border: var(--line);
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.group:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.group strong {
+  font: 400 20px/1.2 var(--title);
+}
+
+.group[aria-pressed='true'] {
+  background: var(--yellow);
+  box-shadow: inset 0 -5px 0 rgb(67 32 79 / 20%);
+}
+
+.records {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+/* details を grid にすると、閉じたときの余白が残るブラウザがある */
+.record {
+  display: block;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.record summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.record-body {
+  display: grid;
+  gap: 12px;
+  padding-block: 12px 8px;
+}
+
+.record a {
+  min-height: 44px;
+  align-content: center;
+  color: inherit;
+  font-weight: 700;
+}
+
+.right-answer {
+  padding: 10px 14px;
+  background: var(--mint);
+  border-radius: 14px;
+}
+
+.right-answer strong {
+  display: block;
+  font-size: 13px;
+}
+
 /* 作成中 */
 .making {
   justify-content: center;
@@ -778,11 +872,12 @@ dialog .actions {
     );
     return questions.filter(({ id }) => unknownIds.has(id));
   };
-  var unknownQuestions = ({ bank, labels }, settings2) => toQuestions(
+  var labeledQuestions = ({ bank, labels }, target, settings2) => toQuestions(
     bank,
-    labels.loadLabels().filter(({ label }) => label === "unknown"),
+    labels.loadLabels().filter(({ label }) => label === target),
     settings2
   );
+  var unknownQuestions = (deps2, settings2) => labeledQuestions(deps2, "unknown", settings2);
 
   // src/domain/exam-domain.js
   var EXAM_DOMAINS = Object.freeze([
@@ -871,11 +966,18 @@ dialog .actions {
   };
 
   // src/application/record-answer.js
-  var recordAnswer = ({ bank, mistakes }, question, choiceIndex) => {
-    if (isCorrect(question, choiceIndex)) mistakes.removeMistake(question.id);
-    else mistakes.saveMistake(toSavedEntry(bank, question));
+  var recordAnswer = ({ bank, mistakes, corrects }, question, choiceIndex) => {
+    const entry = toSavedEntry(bank, question);
+    if (isCorrect(question, choiceIndex)) {
+      mistakes.removeMistake(question.id);
+      corrects.saveCorrect(entry);
+    } else {
+      corrects.removeCorrect(question.id);
+      mistakes.saveMistake(entry);
+    }
   };
   var mistakenQuestions = ({ bank, mistakes }, settings2) => toQuestions(bank, mistakes.loadMistakes(), settings2);
+  var correctQuestions = ({ bank, corrects }, settings2) => toQuestions(bank, corrects.loadCorrects(), settings2);
 
   // src/domain/exam-composition.js
   var AI_SHARE = 0.2;
@@ -990,6 +1092,32 @@ dialog .actions {
     return { ...session, answers, remembered, position };
   };
 
+  // src/domain/label.js
+  var LABELS = Object.freeze([
+    Object.freeze({ id: "unknown", text: "わからない" }),
+    Object.freeze({ id: "vague", text: "あいまい" }),
+    Object.freeze({ id: "known", text: "おぼえた" })
+  ]);
+  var isLabel = (id) => LABELS.some((label) => label.id === id);
+  var labelText = (id) => LABELS.find((label) => label.id === id).text;
+
+  // src/domain/record-group.js
+  var RECORD_GROUPS = Object.freeze([
+    Object.freeze({ id: "mistaken", text: "まちがえた" }),
+    Object.freeze({ id: "correct", text: "正解した" }),
+    ...LABELS
+  ]);
+
+  // src/application/study-record.js
+  var EVERYTHING = { includeAi: true };
+  var recordedQuestions = (deps2, group) => {
+    if (group === "mistaken") return mistakenQuestions(deps2, EVERYTHING).reverse();
+    if (group === "correct") return correctQuestions(deps2, EVERYTHING).reverse();
+    if (isLabel(group)) return labeledQuestions(deps2, group, EVERYTHING).reverse();
+    throw new RangeError(`記録の分け方が正しくありません: ${group}`);
+  };
+  var countRecords = (deps2) => Object.fromEntries(RECORD_GROUPS.map(({ id }) => [id, recordedQuestions(deps2, id).length]));
+
   // src/application/start-quiz.js
   var rememberBankQuestions = ({ bank, history }, questions) => {
     const bankIds = new Set(bank.map(({ id }) => id));
@@ -1014,6 +1142,7 @@ dialog .actions {
   };
   var startFromUnknown = (deps2, settings2) => startFromSaved(deps2, unknownQuestions(deps2, settings2), settings2.count);
   var startFromMistakes = (deps2, settings2) => startFromSaved(deps2, mistakenQuestions(deps2, settings2), settings2.count);
+  var startFromRecords = (deps2, group, count) => startFromSaved(deps2, recordedQuestions(deps2, group), count);
   var retryUnknown = (deps2, { questions }) => {
     const { random: random2 } = deps2;
     return startSession(shuffle(unknownAmong(deps2, questions), random2), { random: random2 });
@@ -1056,15 +1185,6 @@ dialog .actions {
       return "保存できませんでした。時間をおいてお試しください。";
     }
   };
-
-  // src/domain/label.js
-  var LABELS = Object.freeze([
-    Object.freeze({ id: "unknown", text: "わからない" }),
-    Object.freeze({ id: "vague", text: "あいまい" }),
-    Object.freeze({ id: "known", text: "おぼえた" })
-  ]);
-  var isLabel = (id) => LABELS.some((label) => label.id === id);
-  var labelText = (id) => LABELS.find((label) => label.id === id).text;
 
   // src/infrastructure/browser-storage.js
   var PREFIX = "aws-saa-study:";
@@ -1111,6 +1231,7 @@ dialog .actions {
     };
     const labels = questionEntries("labels", ({ label }) => isLabel(label));
     const mistakes = questionEntries("mistakes");
+    const corrects = questionEntries("corrects");
     return {
       loadLabels: labels.load,
       saveLabel: labels.save,
@@ -1118,6 +1239,9 @@ dialog .actions {
       loadMistakes: mistakes.load,
       saveMistake: mistakes.save,
       removeMistake: mistakes.remove,
+      loadCorrects: corrects.load,
+      saveCorrect: corrects.save,
+      removeCorrect: corrects.remove,
       recentIds,
       remember: (ids) => {
         const added = new Set(ids);
@@ -1768,6 +1892,35 @@ ${KIND_INSTRUCTIONS[kind]}
     return { element, setProgress };
   };
 
+  // src/ui/confirm-start.js
+  var confirmStart = (savedSession) => {
+    const inProgress = Boolean(savedSession) && !isFinished(savedSession);
+    const progress = inProgress && `${savedSession.position + 1} / ${savedSession.questions.length}`;
+    let startNew = null;
+    const closeThen = (action) => {
+      dialog.close();
+      action();
+    };
+    const dialog = h(
+      "dialog",
+      { "aria-labelledby": "confirm-title" },
+      h("h2", { id: "confirm-title" }, "新しく始める？"),
+      h("p", {}, `途中の挑戦（${progress}）は消えます。`),
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { class: "button", onclick: () => closeThen(startNew) }, "新しく始める"),
+        h("button", { class: "button plain", onclick: () => dialog.close() }, "もどる")
+      )
+    );
+    const confirmFirst = (action) => () => {
+      if (!inProgress) return action();
+      startNew = action;
+      dialog.showModal();
+    };
+    return { dialog, confirmFirst, progress };
+  };
+
   // src/ui/view-model.js
   var paneAt = (scrollLeft, width) => width > 0 ? Math.min(1, Math.max(0, Math.round(scrollLeft / width))) : 0;
   var REASONS = {
@@ -1831,6 +1984,10 @@ ${KIND_INSTRUCTIONS[kind]}
   ];
   var installGuide = (platform) => INSTALL_GUIDES.find((guide) => guide.platform === platform);
   var otherInstallGuides = (platform) => INSTALL_GUIDES.filter((guide) => guide.platform !== platform);
+  var recordEmptyText = (group) => ({
+    mistaken: "まだありません。4択でまちがえた問題が、ここに入ります。",
+    correct: "まだありません。4択で正解した問題が、ここに入ります。"
+  })[group] ?? "まだありません。解答のあとにラベルを付けると、ここに入ります。";
 
   // src/ui/home-screen.js
   var homeScreen = ({
@@ -1845,33 +2002,11 @@ ${KIND_INSTRUCTIONS[kind]}
     onGenerate,
     onResume,
     onSaveApp,
-    onShowInstall
+    onShowInstall,
+    onShowRecords
   }) => {
     const saveMessage = h("p", { class: "note", role: "status" });
-    const inProgress = Boolean(savedSession) && !isFinished(savedSession);
-    const progress = inProgress && `${savedSession.position + 1} / ${savedSession.questions.length}`;
-    let startNew = null;
-    const confirmation = h(
-      "dialog",
-      { "aria-labelledby": "confirm-title" },
-      h("h2", { id: "confirm-title" }, "新しく始める？"),
-      h("p", {}, `途中の挑戦（${progress}）は消えます。`),
-      h(
-        "div",
-        { class: "actions" },
-        h("button", { class: "button", onclick: () => closeThen(startNew) }, "新しく始める"),
-        h("button", { class: "button plain", onclick: () => confirmation.close() }, "もどる")
-      )
-    );
-    const closeThen = (action) => {
-      confirmation.close();
-      action();
-    };
-    const confirmFirst = (action) => () => {
-      if (!inProgress) return action();
-      startNew = action;
-      confirmation.showModal();
-    };
+    const { dialog, confirmFirst, progress } = confirmStart(savedSession);
     const filteredButton = (name, countAvailable, onclick) => {
       const element2 = h("button", { class: "button plain", onclick: confirmFirst(onclick) });
       const refresh = () => {
@@ -1967,12 +2102,13 @@ ${KIND_INSTRUCTIONS[kind]}
         savedSession && h(
           "button",
           { class: "button sky", onclick: onResume },
-          inProgress ? `つづきから（${progress}）` : "前回の結果を見る"
+          progress ? `つづきから（${progress}）` : "前回の結果を見る"
         ),
         h("button", { class: "button", onclick: confirmFirst(onStart) }, "スタート"),
         mistakes.element,
         unknown.element,
         unknownNote,
+        h("button", { class: "button plain", onclick: onShowRecords }, "きろくを見る"),
         generateButton
       ),
       installButton,
@@ -1984,7 +2120,7 @@ ${KIND_INSTRUCTIONS[kind]}
         { class: "note" },
         "問題は、公開された試験ガイドをもとにしたオリジナルです。実際の過去問ではありません。"
       ),
-      confirmation
+      dialog
     );
     const setAvailable = ({ generate: generate2, save, offline, install }) => {
       generateButton.hidden = !generate2;
@@ -2053,14 +2189,27 @@ ${KIND_INSTRUCTIONS[kind]}
     return { element, setState };
   };
 
-  // src/ui/quiz-screen.js
-  var MODES = ["4択", "カード"];
+  // src/ui/question-parts.js
   var questionTags = ({ kind, domain }) => h(
     "p",
     { class: "tags" },
     kind === "ai" ? h("span", { class: "tag ai" }, "AI予想") : null,
     h("span", { class: "tag" }, domainLabel(domain))
   );
+  var sourceLink = ({ sourceUrl }) => sourceUrl && h("a", { href: sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "くわしく見る（AWS）");
+  var labelButtons = (onSelect) => h(
+    "div",
+    { class: "labels", role: "group", "aria-label": "この問題のラベル" },
+    LABELS.map(
+      ({ id, text }) => h("button", { class: "button plain", onclick: () => onSelect(id) }, text)
+    )
+  );
+  var syncLabelButtons = (group, current) => LABELS.forEach(
+    ({ id }, i) => group.children[i].setAttribute("aria-pressed", String(id === current))
+  );
+
+  // src/ui/quiz-screen.js
+  var MODES = ["4択", "カード"];
   var quizScreen = ({
     session,
     initialPane = 0,
@@ -2118,20 +2267,9 @@ ${KIND_INSTRUCTIONS[kind]}
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       pager.scrollTo({ left: index * pager.clientWidth, behavior: reduced ? "auto" : behavior });
     };
-    const labelButtons = (onSelect) => h(
-      "div",
-      { class: "labels", role: "group", "aria-label": "この問題のラベル" },
-      LABELS.map(
-        ({ id, text }) => h("button", { class: "button plain", onclick: () => onSelect(id) }, text)
-      )
-    );
     const syncLabel = () => {
       const current = getLabel(currentQuestion(session));
-      for (const group of pager.querySelectorAll(".labels")) {
-        LABELS.forEach(
-          ({ id }, i) => group.children[i].setAttribute("aria-pressed", String(id === current))
-        );
-      }
+      for (const group of pager.querySelectorAll(".labels")) syncLabelButtons(group, current);
       const note = panes[1].querySelector(".label-note");
       note.hidden = current === null;
       note.textContent = current === null ? "" : `ラベル：${labelText(current)}`;
@@ -2174,11 +2312,7 @@ ${KIND_INSTRUCTIONS[kind]}
         { class: `result ${success ? "success" : "miss"}`, tabindex: "-1" },
         h("h3", {}, success ? "せいかい！" : "ざんねん…"),
         h("p", {}, question.explanation),
-        question.sourceUrl && h(
-          "a",
-          { href: question.sourceUrl, target: "_blank", rel: "noopener noreferrer" },
-          "くわしく見る（AWS）"
-        ),
+        sourceLink(question),
         labelButtons(toggleLabel)
       );
       panes[0].replaceChildren(
@@ -2259,6 +2393,109 @@ ${KIND_INSTRUCTIONS[kind]}
     if (notice) setTimeout(() => noticeText.append(notice), 100);
     new ResizeObserver(() => showPane(pane2, "instant")).observe(pager);
     return element;
+  };
+
+  // src/ui/records-screen.js
+  var recordsScreen = ({
+    count,
+    savedSession,
+    initialGroup,
+    getCounts,
+    getQuestions,
+    getLabel,
+    onLabel,
+    onGroupChange,
+    onStart,
+    onHome
+  }) => {
+    let group = initialGroup;
+    const { dialog, confirmFirst } = confirmStart(savedSession);
+    const tabs = RECORD_GROUPS.map(({ id, text }) => {
+      const number = h("strong", {});
+      const tab = h("button", { class: "group", onclick: () => select(id) }, text, number);
+      return { id, tab, number };
+    });
+    const startButton = h("button", { class: "button", onclick: confirmFirst(() => onStart(group)) });
+    const empty = h("p", { class: "panel empty" });
+    const list = h("ul", { class: "records" });
+    const syncCounts = () => {
+      const counts = getCounts();
+      for (const { id, tab, number } of tabs) {
+        number.textContent = counts[id];
+        tab.setAttribute("aria-pressed", String(id === group));
+      }
+      startButton.textContent = filteredButtonText("この問題を解く", counts[group], count);
+      startButton.disabled = counts[group] === 0;
+    };
+    const details = (question) => {
+      const labels = labelButtons((label) => {
+        onLabel(question, getLabel(question) === label ? null : label);
+        syncLabelButtons(labels, getLabel(question));
+        syncCounts();
+      });
+      syncLabelButtons(labels, getLabel(question));
+      return [
+        questionTags(question),
+        h(
+          "p",
+          { class: "right-answer" },
+          h("strong", {}, "正解"),
+          question.choices[question.answerIndex]
+        ),
+        h("p", {}, question.explanation),
+        sourceLink(question),
+        labels
+      ].filter(Boolean);
+    };
+    const item = (question) => {
+      const body = h("div", { class: "record-body" });
+      const element = h(
+        "details",
+        {
+          class: "panel record",
+          // 数百問になることがあるため、中身は開いたときに作る
+          ontoggle: () => {
+            if (element.open) body.replaceChildren(...details(question));
+          }
+        },
+        h("summary", {}, question.stem),
+        body
+      );
+      return h("li", {}, element);
+    };
+    const render = () => {
+      const questions = getQuestions(group);
+      syncCounts();
+      empty.textContent = recordEmptyText(group);
+      empty.hidden = questions.length > 0;
+      list.replaceChildren(...questions.map(item));
+    };
+    const select = (id) => {
+      group = id;
+      onGroupChange(id);
+      render();
+    };
+    render();
+    return h(
+      "main",
+      { class: "screen records-screen" },
+      h(
+        "header",
+        { class: "records-header" },
+        h("button", { class: "link", onclick: onHome }, "ホームへ"),
+        h("h1", { tabindex: "-1" }, "きろく")
+      ),
+      h(
+        "div",
+        { class: "groups", role: "group", "aria-label": "記録の種類" },
+        tabs.map(({ tab }) => tab)
+      ),
+      startButton,
+      empty,
+      list,
+      h("p", { class: "note" }, "記録は、この端末の中だけに保存しています。"),
+      dialog
+    );
   };
 
   // src/ui/result-screen.js
@@ -2348,11 +2585,13 @@ ${KIND_INSTRUCTIONS[kind]}
     history: storage,
     labels: storage,
     mistakes: storage,
+    corrects: storage,
     random,
     generator: null
   };
   var settings = storage.loadSettings();
   var pane = 0;
+  var recordGroup = "mistaken";
   var screen = "home";
   var downloads = null;
   var offlineReady = false;
@@ -2394,11 +2633,29 @@ ${KIND_INSTRUCTIONS[kind]}
       onGenerate: generate,
       onResume: () => resume(savedSession),
       onSaveApp: () => saveApp(downloads),
-      onShowInstall: showInstall
+      onShowInstall: showInstall,
+      onShowRecords: showRecords
     });
     refreshAvailable();
     show("home", home.element);
   };
+  var showRecords = () => show(
+    "records",
+    recordsScreen({
+      count: settings.count,
+      savedSession: storage.loadSession(),
+      initialGroup: recordGroup,
+      getCounts: () => countRecords(deps),
+      getQuestions: (group) => recordedQuestions(deps, group),
+      getLabel: (question) => labelOf(deps, question),
+      onLabel: (question, label) => labelQuestion(deps, question, label),
+      onGroupChange: (group) => {
+        recordGroup = group;
+      },
+      onStart: (group) => showQuiz(startFromRecords(deps, group, settings.count)),
+      onHome: showHome
+    })
+  );
   var showInstall = () => {
     installing = installScreen({
       state: installer.state(),
