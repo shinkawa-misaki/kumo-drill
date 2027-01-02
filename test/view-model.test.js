@@ -57,7 +57,10 @@ test('4択に1問も答えていなければ、おぼえたカードの数を見
 test('絞り込んだ問題が設定した問題数より多いときだけ、出る数も示すこと', () => {
   assert.equal(filteredButtonText('わからない問題だけ', 0, 10), 'わからない問題だけ（0問）')
   assert.equal(filteredButtonText('わからない問題だけ', 10, 10), 'わからない問題だけ（10問）')
-  assert.equal(filteredButtonText('わからない問題だけ', 23, 10), 'わからない問題だけ（23問から10問）')
+  assert.equal(
+    filteredButtonText('わからない問題だけ', 23, 10),
+    'わからない問題だけ（23問から10問）'
+  )
 })
 
 test('端末に合った入れ方を示し、記録が分かれる端末ではそれも伝えること', () => {

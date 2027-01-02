@@ -195,12 +195,7 @@ export const quizScreen = ({
     }
     show()
 
-    panes[1].replaceChildren(
-      questionTags(question),
-      h('p', { class: 'label-note' }),
-      card,
-      rating
-    )
+    panes[1].replaceChildren(questionTags(question), h('p', { class: 'label-note' }), card, rating)
     syncLabel()
   }
 

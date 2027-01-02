@@ -23,9 +23,7 @@ export const generationNotice = ({ generatedCount, total, error }) => {
 
 /** 設定した問題数より多くあるときは、そのうち何問が出るかも伝える */
 export const filteredButtonText = (name, available, count) =>
-  available > count
-    ? `${name}（${available}問から${count}問）`
-    : `${name}（${available}問）`
+  available > count ? `${name}（${available}問から${count}問）` : `${name}（${available}問）`
 
 /** カードだけで学んだ人に「正解 0 問」と見せないため、使ったほうの成果を見出しにする */
 export const resultHeadline = ({ total, correct, percent, unanswered, remembered }) =>

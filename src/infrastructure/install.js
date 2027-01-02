@@ -14,7 +14,7 @@ const platformOf = ({ userAgent, maxTouchPoints }) => {
 }
 
 /**
- * 端末に入れられるかを見張る。ブラウザは読み込みの直後に 1 度だけ知らせてくるので、早めに呼ぶ。
+ * 端末に入れられるかを見張る。ブラウザは読み込みの直後に知らせてくるので、早めに呼ぶ。
  * @param onChange 入れられるかどうかが変わったときに呼ぶ
  */
 export const watchInstall = (browser, onChange) => {
@@ -34,7 +34,11 @@ export const watchInstall = (browser, onChange) => {
 
   return {
     /** canPrompt: ボタンで入れられるか。入れられないブラウザでは、手順を見せる */
-    state: () => ({ installed, canPrompt: prompt !== null, platform: platformOf(browser.navigator) }),
+    state: () => ({
+      installed,
+      canPrompt: prompt !== null,
+      platform: platformOf(browser.navigator),
+    }),
     install: async () => {
       // 同じ知らせは 1 度しか使えない
       const current = prompt

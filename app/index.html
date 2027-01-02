@@ -63,6 +63,7 @@ button {
 }
 
 h1:focus,
+.install h2:focus,
 .result:focus {
   outline: none;
 }
@@ -1237,7 +1238,11 @@ ${KIND_INSTRUCTIONS[kind]}
     });
     return {
       /** canPrompt: ボタンで入れられるか。入れられないブラウザでは、手順を見せる */
-      state: () => ({ installed, canPrompt: prompt !== null, platform: platformOf(browser.navigator) }),
+      state: () => ({
+        installed,
+        canPrompt: prompt !== null,
+        platform: platformOf(browser.navigator)
+      }),
       install: async () => {
         const current = prompt;
         prompt = null;
@@ -1825,13 +1830,15 @@ ${KIND_INSTRUCTIONS[kind]}
       "アプリを端末に保存"
     );
     const offlineNote = h("p", { class: "note", hidden: true }, "準備完了！ 通信がなくても使えます。");
+    const title = h("h1", { tabindex: "-1" }, "くもドリル");
     const installButton = h("button", { class: "button", onclick: onInstall }, "インストール");
+    const installTitle = h("h2", { id: "install-title", tabindex: "-1" }, "アプリとして入れる");
     const installSteps = h("p", {});
     const installNote = h("p", { class: "detail" });
     const installPanel = h(
       "section",
       { class: "panel install", hidden: true, "aria-labelledby": "install-title" },
-      h("h2", { id: "install-title" }, "アプリとして入れる"),
+      installTitle,
       installButton,
       installSteps,
       installNote
@@ -1857,7 +1864,7 @@ ${KIND_INSTRUCTIONS[kind]}
         "header",
         { class: "hero" },
         mascot("happy"),
-        h("h1", { tabindex: "-1" }, "くもドリル"),
+        title,
         h("p", {}, "AWS SAA（SAA-C03）を、4択とカードでさくっと。")
       ),
       installPanel,
@@ -1901,17 +1908,25 @@ ${KIND_INSTRUCTIONS[kind]}
       ),
       confirmation
     );
+    const showInstall = (install) => {
+      const wasFocused = document.activeElement === installButton;
+      installPanel.hidden = install === null || install.installed;
+      if (!installPanel.hidden) {
+        const { steps, note } = installGuide(install.platform);
+        installButton.hidden = !install.canPrompt;
+        installSteps.hidden = install.canPrompt;
+        installSteps.textContent = steps;
+        installNote.textContent = note;
+      }
+      if (!wasFocused || !installPanel.hidden && !installButton.hidden) return;
+      const heading = installPanel.hidden ? title : installTitle;
+      heading.focus({ preventScroll: true });
+    };
     const setAvailable = ({ generate: generate2, save, offline, install }) => {
       generateButton.hidden = !generate2;
       saveButton.hidden = !save;
       offlineNote.hidden = !offline;
-      installPanel.hidden = install === null || install.installed;
-      if (installPanel.hidden) return;
-      const { steps, note } = installGuide(install.platform);
-      installButton.hidden = !install.canPrompt;
-      installSteps.hidden = install.canPrompt;
-      installSteps.textContent = steps;
-      installNote.textContent = note;
+      showInstall(install);
     };
     return { element, setAvailable };
   };
@@ -2075,12 +2090,7 @@ ${KIND_INSTRUCTIONS[kind]}
         show2();
       };
       show2();
-      panes[1].replaceChildren(
-        questionTags(question),
-        h("p", { class: "label-note" }),
-        card,
-        rating
-      );
+      panes[1].replaceChildren(questionTags(question), h("p", { class: "label-note" }), card, rating);
       syncLabel();
     };
     const render = () => {

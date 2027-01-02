@@ -52,6 +52,7 @@ button {
 }
 
 h1:focus,
+.install h2:focus,
 .result:focus {
   outline: none;
 }
