@@ -13,6 +13,7 @@ import {
   startFromUnknown,
   startWithGenerated,
 } from '../application/start-quiz.js'
+import { pastResults, recordResult } from '../application/session-results.js'
 import { countRecords, recordedQuestions } from '../application/study-record.js'
 import * as Session from '../domain/quiz-session.js'
 import { saveApp } from '../infrastructure/app-download.js'
@@ -49,6 +50,9 @@ const deps = {
   labels: storage,
   mistakes: storage,
   corrects: storage,
+  tallies: storage,
+  results: storage,
+  now: Date.now,
   random,
   generator: null,
 }
@@ -121,6 +125,8 @@ const showRecords = () =>
       initialGroup: recordGroup,
       getCounts: () => countRecords(deps),
       getQuestions: (group) => recordedQuestions(deps, group),
+      getTallies: () => storage.loadTallies(),
+      results: pastResults(deps),
       getLabel: (question) => labelOf(deps, question),
       onLabel: (question, label) => labelQuestion(deps, question, label),
       onGroupChange: (group) => {
@@ -155,8 +161,10 @@ const showQuiz = (session, { notice = null } = {}) => {
       onLabel: (question, label) => labelQuestion(deps, question, label),
       onAnswer: (question, choiceIndex) => recordAnswer(deps, question, choiceIndex),
       onUpdate: (updated) => {
-        if (Session.isFinished(updated)) showResult(updated)
-        else storage.saveSession(updated)
+        if (!Session.isFinished(updated)) return storage.saveSession(updated)
+        // showResult は結果を見直すときにも通るため、成績は終わったこの時にだけ残す
+        recordResult(deps, updated)
+        showResult(updated)
       },
       onPaneChange: (index) => {
         pane = index

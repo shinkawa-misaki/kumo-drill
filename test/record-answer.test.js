@@ -15,6 +15,7 @@ const setup = (saved = new Map()) => {
     history: storage,
     mistakes: storage,
     corrects: storage,
+    tallies: storage,
     random: seededRandom(),
   }
 }
@@ -55,4 +56,24 @@ test('Claudeが作った問題も、開き直したあとに出題できるこ�
   recordAnswer(setup(saved), made, wrong(made))
   const session = startFromMistakes(setup(saved), { count: 10, includeAi: true })
   assert.equal(session.questions[0].stem, '作った問題')
+})
+
+test('問題ごとに、答えた回数と正解した回数を数え続けること', () => {
+  const saved = new Map()
+  const [a, b] = setup().bank
+  recordAnswer(setup(saved), a, wrong(a))
+  recordAnswer(setup(saved), a, a.answerIndex)
+  recordAnswer(setup(saved), a, a.answerIndex)
+  recordAnswer(setup(saved), b, wrong(b))
+  const tallies = setup(saved).tallies.loadTallies()
+  assert.deepEqual(tallies.get(a.id), { total: 3, correct: 2 })
+  assert.deepEqual(tallies.get(b.id), { total: 1, correct: 0 })
+})
+
+test('壊れた回数の記録は無視して、数え直すこと', () => {
+  const [a] = setup().bank
+  const broken = JSON.stringify({ [a.id]: { total: 1, correct: 5 } })
+  const deps = setup(new Map([['aws-saa-study:tallies', broken]]))
+  recordAnswer(deps, a, a.answerIndex)
+  assert.deepEqual(deps.tallies.loadTallies().get(a.id), { total: 1, correct: 1 })
 })

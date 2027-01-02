@@ -466,6 +466,41 @@ dialog .actions {
   list-style: none;
 }
 
+.view {
+  display: grid;
+  gap: 18px;
+}
+
+.records-screen .tabs {
+  margin-inline: 0;
+}
+
+.tally {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.past {
+  gap: 8px;
+}
+
+.past-date {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.past-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.past-score strong {
+  font: 400 20px/1.2 var(--title);
+}
+
 /* details を grid にすると、閉じたときの余白が残るブラウザがある */
 .record {
   display: block;
@@ -966,9 +1001,12 @@ dialog .actions {
   };
 
   // src/application/record-answer.js
-  var recordAnswer = ({ bank, mistakes, corrects }, question, choiceIndex) => {
+  var recordAnswer = ({ bank, mistakes, corrects, tallies }, question, choiceIndex) => {
     const entry = toSavedEntry(bank, question);
-    if (isCorrect(question, choiceIndex)) {
+    const success = isCorrect(question, choiceIndex);
+    const { total, correct } = tallies.loadTallies().get(question.id) ?? { total: 0, correct: 0 };
+    tallies.saveTally(question.id, { total: total + 1, correct: correct + (success ? 1 : 0) });
+    if (success) {
       mistakes.removeMistake(question.id);
       corrects.saveCorrect(entry);
     } else {
@@ -1169,6 +1207,14 @@ dialog .actions {
     };
   };
 
+  // src/application/session-results.js
+  var recordResult = ({ results, now }, session) => {
+    const { total, correct, percent, unanswered, remembered } = summarize(session);
+    if (unanswered === total && remembered === 0) return;
+    results.addResult({ finishedAt: now(), total, correct, percent, unanswered, remembered });
+  };
+  var pastResults = ({ results }) => results.loadResults().reverse();
+
   // src/infrastructure/app-download.js
   var FILENAME = "kumo-drill.html";
   var saveApp = async (downloads2, fetchFile = fetch) => {
@@ -1195,6 +1241,9 @@ dialog .actions {
       return null;
     }
   };
+  var isCount = (value) => Number.isInteger(value) && value >= 0;
+  var isTally = (value) => isCount(value?.total) && value.total > 0 && isCount(value.correct) && value.correct <= value.total;
+  var isResult = (value) => isTally(value) && [value.finishedAt, value.percent, value.unanswered, value.remembered].every(isCount);
   var createBrowserStorage = (area) => {
     const memory = /* @__PURE__ */ new Map();
     const read = (key) => {
@@ -1232,7 +1281,16 @@ dialog .actions {
     const labels = questionEntries("labels", ({ label }) => isLabel(label));
     const mistakes = questionEntries("mistakes");
     const corrects = questionEntries("corrects");
+    const loadTallies = () => new Map(Object.entries(read("tallies") ?? {}).filter(([, tally]) => isTally(tally)));
+    const loadResults = () => {
+      const results = read("results");
+      return Array.isArray(results) ? results.filter(isResult) : [];
+    };
     return {
+      loadTallies,
+      saveTally: (id, tally) => write("tallies", Object.fromEntries(loadTallies().set(id, tally))),
+      loadResults,
+      addResult: (result) => write("results", [...loadResults(), result]),
       loadLabels: labels.load,
       saveLabel: labels.save,
       removeLabel: labels.remove,
@@ -1988,6 +2046,16 @@ ${KIND_INSTRUCTIONS[kind]}
     mistaken: "まだありません。4択でまちがえた問題が、ここに入ります。",
     correct: "まだありません。4択で正解した問題が、ここに入ります。"
   })[group] ?? "まだありません。解答のあとにラベルを付けると、ここに入ります。";
+  var tallyText = (tally) => tally === void 0 ? "" : `${tally.total}回中 ${tally.correct}回正解`;
+  var DATE_TIME = new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+  var dateTimeText = (time) => DATE_TIME.format(time);
 
   // src/ui/home-screen.js
   var homeScreen = ({
@@ -2396,12 +2464,34 @@ ${KIND_INSTRUCTIONS[kind]}
   };
 
   // src/ui/records-screen.js
+  var resultItem = (result) => {
+    const { label, value, percent } = resultHeadline(result);
+    return h(
+      "li",
+      { class: "panel past" },
+      h("p", { class: "past-date" }, dateTimeText(result.finishedAt)),
+      h(
+        "p",
+        { class: "past-score" },
+        label,
+        h("strong", {}, `${value} / ${result.total}（${percent}%）`)
+      ),
+      h("progress", { max: result.total, value, "aria-label": label }),
+      h(
+        "p",
+        { class: "past-date" },
+        `未回答 ${result.unanswered}問・おぼえたカード ${result.remembered}枚`
+      )
+    );
+  };
   var recordsScreen = ({
     count,
     savedSession,
     initialGroup,
     getCounts,
     getQuestions,
+    getTallies,
+    results,
     getLabel,
     onLabel,
     onGroupChange,
@@ -2447,7 +2537,7 @@ ${KIND_INSTRUCTIONS[kind]}
         labels
       ].filter(Boolean);
     };
-    const item = (question) => {
+    const item = (question, tally) => {
       const body = h("div", { class: "record-body" });
       const element = h(
         "details",
@@ -2458,17 +2548,18 @@ ${KIND_INSTRUCTIONS[kind]}
             if (element.open) body.replaceChildren(...details(question));
           }
         },
-        h("summary", {}, question.stem),
+        h("summary", {}, question.stem, tally && h("small", { class: "tally" }, tallyText(tally))),
         body
       );
       return h("li", {}, element);
     };
     const render = () => {
       const questions = getQuestions(group);
+      const tallies = getTallies();
       syncCounts();
       empty.textContent = recordEmptyText(group);
       empty.hidden = questions.length > 0;
-      list.replaceChildren(...questions.map(item));
+      list.replaceChildren(...questions.map((question) => item(question, tallies.get(question.id))));
     };
     const select = (id) => {
       group = id;
@@ -2476,6 +2567,43 @@ ${KIND_INSTRUCTIONS[kind]}
       render();
     };
     render();
+    const views = [
+      {
+        name: "問題",
+        element: h(
+          "section",
+          { class: "view", "aria-label": "問題" },
+          h(
+            "div",
+            { class: "groups", role: "group", "aria-label": "記録の種類" },
+            tabs.map(({ tab }) => tab)
+          ),
+          startButton,
+          empty,
+          list
+        )
+      },
+      {
+        name: "成績",
+        element: h(
+          "section",
+          { class: "view", "aria-label": "成績" },
+          results.length > 0 ? h("ul", { class: "records" }, results.map(resultItem)) : h(
+            "p",
+            { class: "panel empty" },
+            "まだありません。最後まで解くと、その回の成績がここに入ります。"
+          )
+        )
+      }
+    ];
+    const viewTabs = views.map(
+      ({ name }, index) => h("button", { class: "tab", onclick: () => showView(index) }, name)
+    );
+    const showView = (index) => views.forEach(({ element }, i) => {
+      element.hidden = i !== index;
+      viewTabs[i].setAttribute("aria-pressed", String(i === index));
+    });
+    showView(0);
     return h(
       "main",
       { class: "screen records-screen" },
@@ -2485,14 +2613,8 @@ ${KIND_INSTRUCTIONS[kind]}
         h("button", { class: "link", onclick: onHome }, "ホームへ"),
         h("h1", { tabindex: "-1" }, "きろく")
       ),
-      h(
-        "div",
-        { class: "groups", role: "group", "aria-label": "記録の種類" },
-        tabs.map(({ tab }) => tab)
-      ),
-      startButton,
-      empty,
-      list,
+      h("div", { class: "tabs" }, viewTabs),
+      views.map(({ element }) => element),
       h("p", { class: "note" }, "記録は、この端末の中だけに保存しています。"),
       dialog
     );
@@ -2586,6 +2708,9 @@ ${KIND_INSTRUCTIONS[kind]}
     labels: storage,
     mistakes: storage,
     corrects: storage,
+    tallies: storage,
+    results: storage,
+    now: Date.now,
     random,
     generator: null
   };
@@ -2647,6 +2772,8 @@ ${KIND_INSTRUCTIONS[kind]}
       initialGroup: recordGroup,
       getCounts: () => countRecords(deps),
       getQuestions: (group) => recordedQuestions(deps, group),
+      getTallies: () => storage.loadTallies(),
+      results: pastResults(deps),
       getLabel: (question) => labelOf(deps, question),
       onLabel: (question, label) => labelQuestion(deps, question, label),
       onGroupChange: (group) => {
@@ -2679,8 +2806,9 @@ ${KIND_INSTRUCTIONS[kind]}
         onLabel: (question, label) => labelQuestion(deps, question, label),
         onAnswer: (question, choiceIndex) => recordAnswer(deps, question, choiceIndex),
         onUpdate: (updated) => {
-          if (isFinished(updated)) showResult(updated);
-          else storage.saveSession(updated);
+          if (!isFinished(updated)) return storage.saveSession(updated);
+          recordResult(deps, updated);
+          showResult(updated);
         },
         onPaneChange: (index) => {
           pane = index;

@@ -455,6 +455,41 @@ dialog .actions {
   list-style: none;
 }
 
+.view {
+  display: grid;
+  gap: 18px;
+}
+
+.records-screen .tabs {
+  margin-inline: 0;
+}
+
+.tally {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.past {
+  gap: 8px;
+}
+
+.past-date {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.past-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.past-score strong {
+  font: 400 20px/1.2 var(--title);
+}
+
 /* details を grid にすると、閉じたときの余白が残るブラウザがある */
 .record {
   display: block;

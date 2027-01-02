@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  dateTimeText,
   filteredButtonText,
   generationNotice,
   installGuide,
   otherInstallGuides,
   paneAt,
   resultHeadline,
+  tallyText,
 } from '../src/ui/view-model.js'
 
 test('指を離した位置に近いほうの画面を選ぶこと', () => {
@@ -77,4 +79,10 @@ test('端末に合った入れ方を示し、記録が分かれる端末では�
 test('ほかの端末での入れ方には、いまの端末を含めないこと', () => {
   const platforms = otherInstallGuides('ios').map(({ platform }) => platform)
   assert.deepEqual(platforms, ['android', 'pc', 'mac-safari'])
+})
+
+test('回数と日時を、読める形にすること', () => {
+  assert.equal(tallyText({ total: 3, correct: 2 }), '3回中 2回正解')
+  assert.equal(tallyText(undefined), '')
+  assert.match(dateTimeText(new Date(2027, 0, 2, 14, 5).getTime()), /2027.*1.*2.*土.*14:05/)
 })

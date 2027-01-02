@@ -18,6 +18,7 @@ const setup = (saved = new Map()) => {
     labels: storage,
     mistakes: storage,
     corrects: storage,
+    tallies: storage,
     random: seededRandom(),
   }
 }

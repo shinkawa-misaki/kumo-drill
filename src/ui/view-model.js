@@ -91,3 +91,18 @@ export const recordEmptyText = (group) =>
     mistaken: 'まだありません。4択でまちがえた問題が、ここに入ります。',
     correct: 'まだありません。4択で正解した問題が、ここに入ります。',
   }[group] ?? 'まだありません。解答のあとにラベルを付けると、ここに入ります。')
+
+/** 回数を数え始める前の記録には、回数がない */
+export const tallyText = (tally) =>
+  tally === undefined ? '' : `${tally.total}回中 ${tally.correct}回正解`
+
+const DATE_TIME = new Intl.DateTimeFormat('ja-JP', {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  weekday: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+export const dateTimeText = (time) => DATE_TIME.format(time)

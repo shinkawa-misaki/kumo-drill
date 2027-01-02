@@ -13,8 +13,18 @@ const questionOrNull = (raw) => {
   }
 }
 
+const isCount = (value) => Number.isInteger(value) && value >= 0
+
+const isTally = (value) =>
+  isCount(value?.total) && value.total > 0 && isCount(value.correct) && value.correct <= value.total
+
+const isResult = (value) =>
+  isTally(value) &&
+  [value.finishedAt, value.percent, value.unanswered, value.remembered].every(isCount)
+
 /**
- * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベル・まちがえた問題・正解した問題を保存する。
+ * 端末のブラウザに、途中の挑戦・設定・出した問題の記録・ラベル・まちがえた問題・正解した問題・
+ * 答えた回数・回ごとの成績を保存する。
  * 保存が禁止された環境でも画面を動かすため、失敗したときはメモリ上の値だけを使う。
  */
 export const createBrowserStorage = (area) => {
@@ -60,7 +70,19 @@ export const createBrowserStorage = (area) => {
   const mistakes = questionEntries('mistakes')
   const corrects = questionEntries('corrects')
 
+  /** 問題の ID ごとの、答えた回数（total）と正解した回数（correct） */
+  const loadTallies = () =>
+    new Map(Object.entries(read('tallies') ?? {}).filter(([, tally]) => isTally(tally)))
+  const loadResults = () => {
+    const results = read('results')
+    return Array.isArray(results) ? results.filter(isResult) : []
+  }
+
   return {
+    loadTallies,
+    saveTally: (id, tally) => write('tallies', Object.fromEntries(loadTallies().set(id, tally))),
+    loadResults,
+    addResult: (result) => write('results', [...loadResults(), result]),
     loadLabels: labels.load,
     saveLabel: labels.save,
     removeLabel: labels.remove,
